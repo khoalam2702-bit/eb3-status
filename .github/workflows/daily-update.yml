@@ -1,0 +1,24 @@
+name: Daily data update
+on:
+  schedule:
+    - cron: '0 22 * * *'   # 22:00 UTC = 05:00 giờ Việt Nam mỗi ngày
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: daily-update
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: node scripts/update.mjs
+      - name: Commit nếu có thay đổi
+        run: |
+          git config user.name "eb3-status-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add public/data
+          git diff --cached --quiet || (git commit -m "chore(data): cập nhật dữ liệu $(date -u +%F)" && git push)
