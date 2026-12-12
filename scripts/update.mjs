@@ -63,7 +63,9 @@ async function updateEmployers() {
   const chosen = links.slice(0, 5);   // ~5 năm gần nhất
   if (!chosen.length) throw new Error('không thấy file PERM Disclosure');
   const prev = rd('employers.json', {});
-  if (process.env.PERM !== '1' && prev.status === 'ok' && JSON.stringify(prev.files) === JSON.stringify(chosen) && fs.existsSync(path.join(DATA, 'employer-index.json'))) { log('PERM: DOL chưa có file mới → giữ dữ liệu cũ, không tải lại'); return; }
+  if (process.env.PERM !== '1' && prev.status === 'ok' && JSON.stringify(prev.files) === JSON.stringify(chosen) && fs.existsSync(path.join(DATA, 'employer-index.json')) && fs.existsSync(path.join(DATA, 'atty-index.json'))) { log('PERM: DOL chưa có file mới → giữ dữ liệu cũ, không tải lại'); return; }
+  const lawIdx = new Map();   // chỉ mục theo hãng luật/đại diện nộp PERM
+  const lawAdd = (nm, fyk, isVn, vnKnown) => { nm = String(nm || '').trim().toUpperCase().replace(/[.,]+$/, '').replace(/\s+/g, ' '); if (!nm || nm.length < 4) return; const e = lawIdx.get(nm) || { n: nm, t: {}, v: {} }; e.t[fyk] = (e.t[fyk] || 0) + 1; if (vnKnown && isVn) e.v[fyk] = (e.v[fyk] || 0) + 1; lawIdx.set(nm, e); };
   const idxEmp = new Map();   // chỉ mục theo hãng (mọi quốc tịch + riêng Việt Nam) để tra theo tên hãng
   const by = new Map(), byYear = {}, byState = {}, byJob = {};
   let total = 0, fyMax = 0;
@@ -71,7 +73,7 @@ async function updateEmployers() {
   for (const u of chosen) {
     log('tải', u);
     let rows;
-    try { const buf = await get(u, true); const wb = XLSX.read(buf, { type: 'buffer', dense: true }); rows = []; for (const sn of wb.SheetNames) { const rr = XLSX.utils.sheet_to_json(wb.Sheets[sn], { defval: '' }); if (rr.length > rows.length) rows = rr; } for (const sn of wb.SheetNames) { const ws = wb.Sheets[sn]; log('  sheet', sn, 'ref', ws?.['!ref'], 'dense rows', ws?.['!data']?.length, 'row0', JSON.stringify((ws?.['!data']?.[0] || []).slice(0, 6).map(c => c?.v))); } if (!rows.length) { log('  SheetJS đọc 0 dòng → đọc theo luồng (unzip)'); rows = await readBigXlsx(buf, /STATUS|EMPLOYER|EMP_BUSINESS|CITIZEN|BIRTH|EDUCATION|EXPERIENCE|DECISION_DATE|WORK.*STATE|SOC_TITLE|JOB_TITLE/i); }
+    try { const buf = await get(u, true); const wb = XLSX.read(buf, { type: 'buffer', dense: true }); rows = []; for (const sn of wb.SheetNames) { const rr = XLSX.utils.sheet_to_json(wb.Sheets[sn], { defval: '' }); if (rr.length > rows.length) rows = rr; } for (const sn of wb.SheetNames) { const ws = wb.Sheets[sn]; log('  sheet', sn, 'ref', ws?.['!ref'], 'dense rows', ws?.['!data']?.length, 'row0', JSON.stringify((ws?.['!data']?.[0] || []).slice(0, 6).map(c => c?.v))); } if (!rows.length) { log('  SheetJS đọc 0 dòng → đọc theo luồng (unzip)'); rows = await readBigXlsx(buf, /STATUS|EMPLOYER|EMP_BUSINESS|CITIZEN|BIRTH|EDUCATION|EXPERIENCE|ATTY|ATTORNEY|AGENT|FIRM|DECISION_DATE|WORK.*STATE|SOC_TITLE|JOB_TITLE/i); }
     log('  file', fyOf(u), 'bytes', buf.length, 'sheets', wb.SheetNames.join(','), 'rows', rows.length); }
     catch (e) { log('bỏ qua file', u, e.message); continue; }
     if (!rows.length) { log('  file rỗng', u); continue; }
@@ -81,13 +83,15 @@ async function updateEmployers() {
     const cStat = find(/^CASE_STATUS$/i);
     const cEdu = find(/JOB_INFO_EDUCATION$/i, /EDUCATION_LEVEL/i, /MIN.*EDUCATION/i, /EDUCATION/i);
     const cExp = find(/EXPERIENCE_NUM_MONTHS/i, /EXP.*MONTHS/i);
+    const cLaw = find(/FIRM.*NAME/i, /(ATTY|ATTORNEY|AGENT).*BUSINESS.*NAME/i, /ATTY_AG.*(NAME|BUSINESS)/i);
+    log('  cột luật sư/đại diện:', cLaw || '(không thấy)', '| ứng viên:', keys.filter(k => /ATTY|ATTORNEY|AGENT|FIRM/i.test(k)).join(', '));
     const cCtry = find(/COUNTRY_OF_CITIZENSHIP/i, /CITIZENSHIP/i, /BIRTH.*COUNTRY/i, /COUNTRY.*BIRTH/i, /WORKER.*COUNTRY/i);
     const cDec = find(/DECISION_DATE/i);
     const cState = find(/JOB_INFO_WORK_STATE/i, /WORKSITE.*STATE/i, /WORK.*STATE/i);
     const cSoc = find(/PW_SOC_TITLE/i, /SOC_TITLE/i, /JOB_INFO_JOB_TITLE/i);
     if (cName && cStat && !cCtry) {   // mẫu mới (FY2025+): không có cột quốc tịch/học vấn → chỉ đếm hoạt động của hãng (mọi loại hồ sơ)
       let n = 0; const fyk = String(fyOf(u));
-      for (const r of rows) { if (!/^certified/i.test(String(r[cStat]))) continue; const nm = String(r[cName]).trim().toUpperCase().replace(/[.,]+$/, '').replace(/\s+/g, ' '); if (!nm) continue; const ie = idxEmp.get(nm) || { n: nm, t: {}, v: {} }; (ie.a = ie.a || {})[fyk] = (ie.a[fyk] || 0) + 1; idxEmp.set(nm, ie); n++; }
+      for (const r of rows) { if (!/^certified/i.test(String(r[cStat]))) continue; if (cLaw) lawAdd(r[cLaw], fyk, false, false); const nm = String(r[cName]).trim().toUpperCase().replace(/[.,]+$/, '').replace(/\s+/g, ' '); if (!nm) continue; const ie = idxEmp.get(nm) || { n: nm, t: {}, v: {} }; (ie.a = ie.a || {})[fyk] = (ie.a[fyk] || 0) + 1; idxEmp.set(nm, ie); n++; }
       log('  mẫu mới (không có quốc tịch):', n, 'PERM certified, chỉ dùng cho chỉ mục hoạt động của hãng'); continue;
     }
     if (!cName || !cStat || !cCtry) { log('không nhận ra cột (name/status/country =', cName, cStat, cCtry, ') — cột:', keys.join(' | ')); continue; }
@@ -101,6 +105,7 @@ async function updateEmployers() {
       const name = String(r[cName]).trim().toUpperCase().replace(/[.,]+$/, '').replace(/\s+/g, ' ');
       if (!name) continue;
       const isVn = /viet\s?nam/i.test(String(r[cCtry]));
+      if (cLaw) lawAdd(r[cLaw], String(fyOf(u)), isVn, true);
       const fyk = String(fyOf(u)), ie = idxEmp.get(name) || { n: name, t: {}, v: {} };
       ie.t[fyk] = (ie.t[fyk] || 0) + 1; if (isVn) ie.v[fyk] = (ie.v[fyk] || 0) + 1; idxEmp.set(name, ie);
       if (!isVn) continue;          // báo cáo VN: chỉ người lao động quốc tịch Việt Nam
@@ -114,6 +119,7 @@ async function updateEmployers() {
   wr('employers.json', { generated: new Date().toISOString(), status: total ? 'ok' : 'empty', fy: fyMax, files: chosen,
     vn: { total, employers: by.size, top: [...by.values()].sort((a, b) => b.certified - a.certified).slice(0, 50), by_year: byYear, by_state: top(byState), by_job: top(byJob) } });
   fs.writeFileSync(path.join(DATA, 'employer-index.json'), JSON.stringify({ generated: new Date().toISOString(), note: 'PERM certified (xấp xỉ EB3-OW) theo hãng và năm tài khóa; t = mọi quốc tịch, v = Việt Nam', fys: chosen.map(fyOf), list: [...idxEmp.values()] }));
+  fs.writeFileSync(path.join(DATA, 'atty-index.json'), JSON.stringify({ generated: new Date().toISOString(), note: 'PERM certified theo hãng luật/đại diện; t = tổng, v = Việt Nam (nếu có cột quốc tịch)', fys: chosen.map(fyOf), list: [...lawIdx.values()] }));
   log('Báo cáo VN:', by.size, 'hãng,', total, 'PERM certified (unskilled, quốc tịch VN)');
 }
 

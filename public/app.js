@@ -264,7 +264,7 @@ async function hydrateStats() {
   }
 }
 async function hydrateEmployers() {
-  hydrateStats();
+  hydrateStats(); hydrateLaw();
   for (const el of document.querySelectorAll('.emp[data-name]')) {
     const url = el.dataset.url, name = el.dataset.name || ''; if (!url && !name) continue;
     const box = el.querySelector('.emp-info'), vd = el.querySelector('.emp-verdict'), nw = el.querySelector('.emp-news');
@@ -283,6 +283,32 @@ async function hydrateEmployers() {
     nw.innerHTML = (v.news || []).length ? `<div class="hint" style="margin-top:4px"><b>${_('Tin gần đây (12 tháng, Google News)', 'Recent news (12 months, Google News)')}</b></div><ul class="l">${v.news.slice(0, 5).map(n => `<li class="${n.bad ? 'nb' : n.risk ? 'nr' : ''}"><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a> <span class="hint">${esc(n.source || '')}${n.date && !isNaN(new Date(n.date)) ? ' · ' + esc(fmt(new Date(n.date).toISOString().slice(0, 10))) : ''}</span></li>`).join('')}</ul>` : (v.news ? `<div class="hint">${_('Không có tin báo chí nào về hãng trong 12 tháng (hãng nhỏ thường như vậy).', 'No press coverage in the last 12 months (common for small firms).')}</div>` : '');
   }
 }
+let LAWIDX;
+async function lawStats(name) {
+  if (LAWIDX === undefined) { try { const r = await fetch('/data/atty-index.json'); LAWIDX = r.ok ? await r.json() : null; } catch { LAWIDX = null; } }
+  if (!LAWIDX?.list) return null;
+  const k = nrm(String(name).replace(/\(.*?\)/g, ' ')); if (!k) return null;
+  let hit = LAWIDX.list.filter(e => nrm(e.n) === k), approx = false;
+  if (!hit.length) { const near = LAWIDX.list.filter(e => nrm(e.n).includes(k) || (nrm(e.n).length > 8 && k.includes(nrm(e.n)))); if (near.length === 1) { hit = near; approx = true; } }
+  const fys = [...new Set(LAWIDX.fys || [])].sort(), by = f => fys.map(y => [y, hit.reduce((a, e) => a + ((e[f] || {})[y] || 0), 0)]).filter(x => x[1] > 0);
+  return { hit: hit.length, approx, name: hit.map(e => e.n).join('; '), t: by('t'), v: by('v') };
+}
+function lawBlock(c) {
+  if (!c.attorney) return '';
+  const raw = c.attorney, nm = raw.replace(/\(.*?\)/g, '').trim(), st = (/\b([A-Z]{2})\)?\s*$/.exec(raw.replace(/\)\s*$/, '')) || [])[1] || '';
+  const q = encodeURIComponent(nm), L = (u, t) => `<a class="btn btn-xs" href="${u}" target="_blank" rel="noopener">${t}</a>`;
+  return `<div class="emp law" data-law="${esc(nm)}"><div class="card-t" style="margin-bottom:4px">⚖ ${_('Tình hình hãng luật / đại diện', 'Law firm / representative status')}: <b>${esc(raw)}</b></div>
+   <div class="law-stats hint">${_('Đang tra số PERM hãng luật đã nộp…', 'Looking up PERM filings by this firm…')}</div>
+   <div class="hint" style="margin:6px 0 4px">${_('Tra cứu nguồn chính thức:', 'Official sources:')}</div>
+   <div class="emp-links">${L('https://www.google.com/search?q=' + encodeURIComponent(nm + (st ? ' ' + st : '') + ' State Bar attorney search good standing discipline'), '📋 ' + _('State Bar – còn hành nghề / kỷ luật', 'State Bar – standing / discipline'))}${L('https://www.google.com/search?q=' + encodeURIComponent(nm + ' AILA immigration attorney'), '🤝 AILA / ' + _('chuyên di trú', 'immigration specialist'))}${L('https://news.google.com/search?q=' + encodeURIComponent('"' + nm + '"'), '📰 ' + _('Tin tức', 'News'))}${L('https://www.courtlistener.com/?type=r&q=' + q, '⚖ ' + _('Hồ sơ tòa án', 'Court records'))}${L('https://www.bbb.org/search?find_text=' + q, '⭐ BBB')}${L('https://www.avvo.com/search?q=' + q, 'Avvo')}</div></div>`;
+}
+async function hydrateLaw() {
+  for (const el of document.querySelectorAll('.law[data-law]')) {
+    const box = el.querySelector('.law-stats'), s = await lawStats(el.dataset.law), row = a => a.map(([y, n]) => `FY${y}: <b>${n}</b>`).join(' · ');
+    if (!s) { box.innerHTML = _('Chưa có chỉ mục PERM theo hãng luật (bot sẽ tạo ở lần chạy tới khi DOL có dữ liệu).', 'PERM-by-firm index not built yet (the bot builds it on its next run).'); continue; }
+    box.innerHTML = s.hit ? `${s.approx ? `<div class="note">${_('Khớp gần đúng với', 'Approximate match:')} <b>${esc(s.name)}</b></div>` : ''}<div>📊 ${_('PERM được DOL chứng nhận do hãng luật này nộp (xấp xỉ EB3-OW)', 'DOL-certified PERM filed by this firm (≈EB3-OW)')}: ${row(s.t)}</div>${s.v.length ? `<div>${_('Trong đó người lao động Việt Nam', 'Of which Vietnamese workers')}: ${row(s.v)}</div>` : ''}<div class="note">${_('Số hồ sơ nhiều và đều đặn qua các năm cho thấy hãng luật còn hoạt động trong lĩnh vực này; không phải đánh giá chất lượng.', 'Many filings steady over the years suggest an active practice; it is not a quality rating.')}</div>` : `${_('Không thấy hãng luật này trong dữ liệu PERM 5 năm (có thể ghi tên khác hoặc không nộp diện EB3 phổ thông).', 'Firm not found in the 5-year PERM data (it may be filed under another name or not in EB3 unskilled).')}`;
+  }
+}
 function caseCard(c, idx) {
   const S = DATA.steps, st = stepState(c), rm = roadmap(c), next = rm[0], f = pdOf(c) ? forecastPD(pdOf(c)) : null;
   const cur = S[st.cur];
@@ -298,6 +324,7 @@ function caseCard(c, idx) {
   <p style="margin:8px 0 2px"><b>${_('Đang ở', 'Currently at')}:</b> ${cur ? esc(sName(cur)) : _('Đã hoàn tất mọi bước', 'All steps completed')}${next ? ` &nbsp;→ <b>${_('Dự kiến xong', 'Expected by')}: ${fmt(next.md)}</b> <span class="hint">(${fmtM(next.lo)} – ${fmtM(next.hi)})</span>` : ''}</p>
   <div class="lgd" style="font-size:12px;color:var(--tx3);margin:6px 0"><b style="color:var(--green)">● ${_('Ngày thực tế đã xảy ra', 'Actual date')}</b> &nbsp; <b style="color:var(--red)">● ${_('Ngày dự báo (trung vị)', 'Forecast date (median)')}</b></div>
   ${empBlock(c)}
+  ${lawBlock(c)}
   ${stepper(c, st)}
   ${interviewBlock(c, st, idx)}
   ${rm.length ? `<details><summary class="hint" style="cursor:pointer">${_('Dự báo các bước tiếp theo', 'Forecast for upcoming steps')}</summary><div class="tbl-wrap" style="margin-top:6px"><table class="tbl"><thead><tr><th>#</th><th>${_('Bước', 'Step')}</th><th class="num">${_('Sớm', 'Early')}</th><th class="num">${_('Trung vị', 'Median')}</th><th class="num">${_('Muộn', 'Late')}</th></tr></thead><tbody>${road}</tbody></table></div></details>` : ''}
