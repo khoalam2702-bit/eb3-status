@@ -169,15 +169,40 @@ function interviewBlock(c, st, idx) {
    <p class="note" style="margin:6px 0 0">${_('Đây là ước tính thống kê, không phải cam kết. Visa Bulletin có thể lùi (retrogression), đứng yên hoặc tiến nhanh; lịch thật do NVC/Lãnh sự quán thông báo.', 'This is a statistical estimate, not a promise. The Visa Bulletin can retrogress, stall or jump; the real date is set by NVC / the consulate.')}</p></div>`;
 }
 const normUrl = u => { u = (u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { const x = new URL(u); return /\./.test(x.hostname) ? x.href : ''; } catch { return ''; } };
+let EMPIDX;   // chỉ mục PERM theo hãng, tải khi cần
+const nrm = n => String(n || '').toUpperCase().replace(/[.,'"&]/g, ' ').replace(/\b(INC|LLC|L L C|CORP|CORPORATION|CO|COMPANY|LTD|LP|LLP|THE)\b/g, ' ').replace(/\s+/g, ' ').trim();
+async function empStats(name) {
+  if (EMPIDX === undefined) { try { const r = await fetch('/data/employer-index.json'); EMPIDX = r.ok ? await r.json() : null; } catch { EMPIDX = null; } }
+  if (!EMPIDX?.list) return null;
+  const k = nrm(name); if (!k) return null;
+  const hit = EMPIDX.list.filter(e => nrm(e.n) === k);
+  const near = hit.length ? [] : EMPIDX.list.filter(e => nrm(e.n).includes(k) || (k.length > 8 && k.includes(nrm(e.n)))).slice(0, 3);
+  const sum = (list, f) => list.reduce((a, e) => a + Object.entries(e[f]).reduce((x, [, v]) => x + v, 0), 0);
+  const byFy = f => (EMPIDX.fys || []).slice().sort().map(y => [y, hit.reduce((a, e) => a + (e[f][y] || 0), 0)]);
+  return { fys: EMPIDX.fys, hit: hit.length, near: near.map(e => e.n), t: sum(hit, 't'), v: sum(hit, 'v'), tFy: byFy('t'), vFy: byFy('v'), gen: EMPIDX.generated };
+}
 function empBlock(c) {
   if (!c.employer && !c.employerUrl) return '';
   const q = encodeURIComponent((c.employer || '') + ' company news'), q2 = encodeURIComponent((c.employer || '') + ' PERM layoffs OR bankruptcy OR closure');
   const host = c.employerUrl ? new URL(c.employerUrl).hostname : '';
   return `<div class="emp" data-url="${esc(c.employerUrl || '')}"><div class="card-t" style="margin-bottom:4px">🏭 ${_('Hãng bảo trợ', 'Sponsoring employer')}: <b>${esc(c.employer || host)}</b></div>
+   <div class="emp-stats hint" data-name="${esc(c.employer || '')}">${c.employer ? _('Đang tra số liệu PERM của hãng…', 'Looking up PERM figures…') : ''}</div>
    <div class="emp-info hint">${c.employerUrl ? _('Đang đọc website của hãng…', 'Reading the employer website…') : _('Chưa nhập website của hãng.', 'No employer website yet.')}</div>
    <div class="emp-links">${c.employerUrl ? `<a class="btn btn-xs" href="${esc(c.employerUrl)}" target="_blank" rel="noopener">🌐 ${esc(host)}</a>` : ''}${c.employer ? `<a class="btn btn-xs" href="https://news.google.com/search?q=${q}" target="_blank" rel="noopener">📰 ${_('Tin mới về hãng', 'Latest news')}</a><a class="btn btn-xs" href="https://news.google.com/search?q=${q2}" target="_blank" rel="noopener">⚠ ${_('Cảnh báo (sa thải/phá sản/đóng cửa)', 'Warnings (layoffs/bankruptcy/closure)')}</a>` : ''}</div></div>`;
 }
+async function hydrateStats() {
+  for (const el of document.querySelectorAll('.emp-stats[data-name]')) {
+    const nm = el.dataset.name; if (!nm) continue;
+    const s = await empStats(nm);
+    if (!s) { el.innerHTML = _('Chưa có chỉ mục PERM theo hãng (chạy workflow “Daily data update” với perm=1 để tạo).', 'PERM index not built yet (run the “Daily data update” workflow with perm=1).'); continue; }
+    const row = a => a.map(([y, n]) => `FY${y}: <b>${n}</b>`).join(' · ');
+    el.innerHTML = s.hit ? `<div>📊 <b>${_('PERM được DOL chứng nhận (xấp xỉ EB3-OW)', 'DOL-certified PERM (≈EB3-OW)')}</b>: ${_('tổng', 'total')} <b>${nf(s.t)}</b> · ${_('người lao động Việt Nam', 'Vietnamese workers')} <b>${nf(s.v)}</b></div><div>${_('Theo năm tài khóa', 'By fiscal year')} — ${_('tất cả', 'all')}: ${row(s.tFy)}<br>${_('Việt Nam', 'Vietnam')}: ${row(s.vFy)}</div>
+      <div class="note" style="margin-top:4px">${_('Lưu ý: Bộ Ngoại giao Mỹ không công bố số <b>visa đã cấp</b> theo từng hãng. PERM được chứng nhận là số liệu công khai gần nhất (mới là bước đầu, chưa chắc đã cấp visa).', 'Note: the US State Department does not publish <b>visas issued</b> per employer. DOL-certified PERM is the closest public figure (it is an early step, not a visa issued).')}</div>`
+      : `${_('Không thấy hãng này trong dữ liệu PERM 5 năm (lọc EB3 không đòi hỏi kỹ năng). ', 'Employer not found in the 5-year PERM data (EB3 unskilled-type filter). ')}${s.near.length ? _('Gần giống: ', 'Similar: ') + s.near.map(esc).join('; ') + '. ' : ''}${_('Thử nhập tên hãng đúng như trên thông báo PERM.', 'Try the name exactly as on the PERM notice.')}`;
+  }
+}
 async function hydrateEmployers() {
+  hydrateStats();
   for (const el of document.querySelectorAll('.emp[data-url]')) {
     const url = el.dataset.url, box = el.querySelector('.emp-info'); if (!url) continue;
     const key = 'eb3.emp.' + url; let v = null; try { v = JSON.parse(localStorage.getItem(key)); } catch { }

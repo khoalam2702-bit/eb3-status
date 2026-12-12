@@ -61,6 +61,7 @@ async function updateEmployers() {
   links.sort((a, b) => fyOf(b) - fyOf(a));
   const chosen = links.slice(0, 5);   // ~5 năm gần nhất
   if (!chosen.length) throw new Error('không thấy file PERM Disclosure');
+  const idxEmp = new Map();   // chỉ mục theo hãng (mọi quốc tịch + riêng Việt Nam) để tra theo tên hãng
   const by = new Map(), byYear = {}, byState = {}, byJob = {};
   let total = 0, fyMax = 0;
   const inc = (o, k) => { if (k) o[k] = (o[k] || 0) + 1; };
@@ -84,12 +85,15 @@ async function updateEmployers() {
     fyMax = Math.max(fyMax, fyOf(u));
     for (const r of rows) {
       if (!/^certified/i.test(String(r[cStat]))) continue;
-      if (!/viet\s?nam/i.test(String(r[cCtry]))) continue;          // chỉ người lao động quốc tịch Việt Nam
       const edu = String(cEdu ? r[cEdu] : '').toLowerCase();
       const exp = cExp ? Number(r[cExp]) || 0 : 0;
       if (!((!edu || /none|high school|^other$/.test(edu)) && exp <= 24)) continue;   // gần đúng EB3-OW
       const name = String(r[cName]).trim().toUpperCase().replace(/[.,]+$/, '').replace(/\s+/g, ' ');
       if (!name) continue;
+      const isVn = /viet\s?nam/i.test(String(r[cCtry]));
+      const fyk = String(fyOf(u)), ie = idxEmp.get(name) || { n: name, t: {}, v: {} };
+      ie.t[fyk] = (ie.t[fyk] || 0) + 1; if (isVn) ie.v[fyk] = (ie.v[fyk] || 0) + 1; idxEmp.set(name, ie);
+      if (!isVn) continue;          // báo cáo VN: chỉ người lao động quốc tịch Việt Nam
       const e = by.get(name) || { name, certified: 0 }; e.certified++; by.set(name, e); total++;
       inc(byYear, String(cDec ? r[cDec] : '').match(/(20\d{2})/)?.[1] || String(fyOf(u)));
       inc(byState, String(cState ? r[cState] : '').trim().toUpperCase());
@@ -99,6 +103,7 @@ async function updateEmployers() {
   const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([name, n]) => ({ name, n }));
   wr('employers.json', { generated: new Date().toISOString(), status: total ? 'ok' : 'empty', fy: fyMax, files: chosen,
     vn: { total, employers: by.size, top: [...by.values()].sort((a, b) => b.certified - a.certified).slice(0, 50), by_year: byYear, by_state: top(byState), by_job: top(byJob) } });
+  fs.writeFileSync(path.join(DATA, 'employer-index.json'), JSON.stringify({ generated: new Date().toISOString(), note: 'PERM certified (xấp xỉ EB3-OW) theo hãng và năm tài khóa; t = mọi quốc tịch, v = Việt Nam', fys: chosen.map(fyOf), list: [...idxEmp.values()] }));
   log('Báo cáo VN:', by.size, 'hãng,', total, 'PERM certified (unskilled, quốc tịch VN)');
 }
 
