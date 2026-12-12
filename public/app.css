@@ -91,3 +91,6 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .fad-help summary{cursor:pointer;font-weight:700;color:var(--acc);font-size:13px}.fad-help p{margin:8px 0 0;font-size:13px;line-height:1.55;color:var(--tx)}
 
 .stp time.eta{color:var(--red,#f87171);font-weight:600}.stp time.eta::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:middle}.stp.done time::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:middle}
+.pbar-sum{display:flex;flex-wrap:wrap;gap:6px 18px;margin:6px 0 2px;font-size:12.5px}
+.pbar-sum .g{color:var(--green)}.pbar-sum .r{color:var(--red,#f87171)}.pbar-sum small{opacity:.8}
+.stp time.nodate{color:var(--tx3)}
