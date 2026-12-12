@@ -56,10 +56,20 @@ function vbLinkCard() {
    <div class="emp-links">${L(mk(0).url, '📅 Visa Bulletin ' + mk(0).label)}${L(mk(1).url, '📅 Visa Bulletin ' + mk(1).label)}${L(base + '.html', '📚 ' + _('Tất cả Visa Bulletin', 'All Visa Bulletins'))}${L('https://www.uscis.gov/green-card/green-card-processes-and-procedures/visa-availability-priority-dates', '🏛 ' + _('USCIS: dùng Bảng A hay B', 'USCIS: Chart A or B'))}${L('https://ceac.state.gov/CEACStatTracker/Status.aspx?App=IV', '🔎 CEAC ' + _('(tra Case number)', '(Case number lookup)'))}${L('https://travel.state.gov/content/travel/en/us-visas/immigrate/nvc-timeframes.html', '⏱ NVC timeframes')}${L('https://vn.usembassy.gov/visas/', '🇻🇳 ' + _('TLSQ Mỹ tại Việt Nam', 'U.S. Mission Vietnam'))}</div>
    <p class="hint" style="margin-top:6px">${_('Cách đọc: hàng “Other Workers” (EB3), cột “All Chargeability Areas”. Bảng A = Final Action Dates, Bảng B = Dates for Filing.', 'How to read: row “Other Workers” (EB3), column “All Chargeability Areas”. Chart A = Final Action Dates, Chart B = Dates for Filing.')}</p></div>`;
 }
+// Dán toàn bộ nội dung trang Visa Bulletin (Ctrl+A, Ctrl+C) → tự tách tháng, Bảng A, Bảng B cho hàng Other Workers / All Chargeability
+function parseVbPaste(txt) {
+  const t = (txt || '').replace(/\u00a0/g, ' '), MN = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  const mm = /Visa\s+Bulletin\s+For\s+([A-Za-z]+)\s+(\d{4})/i.exec(t); let bulletin = '';
+  if (mm) { const i = MONTHS_EN.indexOf(mm[1].toLowerCase()); if (i >= 0) bulletin = `${mm[2]}-${String(i + 1).padStart(2, '0')}`; }
+  const val = rx => { for (const m of t.matchAll(rx)) { const seg = t.slice(m.index, m.index + 2500), o = /Other\s+Workers[^\dA-Za-z]{0,20}(\d{2}[A-Z]{3}\d{2,4}|C|U)\b/i.exec(seg); if (o) return o[1].toUpperCase(); } return ''; };
+  const conv = v => { const m = /^(\d{2})([A-Z]{3})(\d{2,4})$/.exec(v); if (!m) return v; const mo = MN.indexOf(m[2]); if (mo < 0) return ''; const y = m[3].length === 2 ? 2000 + +m[3] : +m[3]; return `${y}-${String(mo + 1).padStart(2, '0')}-${m[1]}`; };
+  return { bulletin, fad: conv(val(/FINAL\s+ACTION\s+DATES\s+FOR\s+EMPLOYMENT/gi)), dff: conv(val(/DATES\s+FOR\s+FILING\s+(OF\s+)?EMPLOYMENT/gi)) };
+}
 function vbManualForm(vb) {
   const m = vbManual() || {};
   return `<div class="card"><div class="card-t">✍ ${_('Nhập tay từ Visa Bulletin chính thức', 'Enter from the official Visa Bulletin')}</div>
    <p class="hint">${_('Trang travel.state.gov chặn truy cập tự động (lỗi 403) nên bot chưa tự lấy được. Anh/chị mở Visa Bulletin tháng này trên travel.state.gov, tìm hàng “Other Workers” (EB3), cột “All Chargeability Areas” rồi nhập hai ngày vào đây (Bảng A = Final Action Dates, Bảng B = Dates for Filing). Dữ liệu lưu trong trình duyệt và được dùng cho toàn bộ dự báo.', 'travel.state.gov blocks automated access (HTTP 403), so the bot cannot fetch it. Open this month’s Visa Bulletin on travel.state.gov, find the “Other Workers” (EB3) row, “All Chargeability Areas” column, and enter both dates here (Chart A = Final Action Dates, Chart B = Dates for Filing). Saved in your browser and used for all forecasts.')}</p>
+   <details style="margin-bottom:8px"><summary style="cursor:pointer;color:var(--acc);font-weight:700" class="hint">${_('⚡ Cách nhanh: dán cả trang (Ctrl+A, Ctrl+C trên travel.state.gov rồi Ctrl+V vào đây)', '⚡ Quick way: paste the whole page (Ctrl+A, Ctrl+C on travel.state.gov, then Ctrl+V here)')}</summary><textarea class="inp" id="vbp" rows="4" style="width:100%;margin-top:6px" placeholder="${_('Dán nội dung trang Visa Bulletin tại đây…', 'Paste the Visa Bulletin page text here…')}"></textarea><div class="hint" id="vbpr"></div></details>
    <div class="form"><div><label class="lbl">${_('Tháng Bulletin', 'Bulletin month')}</label><input class="inp" type="month" id="vbm" value="${esc(m.bulletin || vb?.bulletin || '')}"></div>
    <div><label class="lbl">${_('Bảng A – Final Action Date', 'Chart A – Final Action Date')}</label><input class="inp" id="vbf" placeholder="dd/mm/yyyy | C | U" value="${m.fad ? (D(m.fad) ? esc(fmt(m.fad)) : esc(m.fad)) : ''}"></div>
    <div><label class="lbl">${_('Bảng B – Dates for Filing', 'Chart B – Dates for Filing')}</label><input class="inp" id="vbd" placeholder="dd/mm/yyyy | C | U" value="${m.dff ? (D(m.dff) ? esc(fmt(m.dff)) : esc(m.dff)) : ''}"></div>
@@ -73,6 +83,9 @@ function bindVbManual() {
     if (f === null || d === null || (!f && !d)) return toast(_('Nhập ngày dạng dd/mm/yyyy (hoặc C / U)', 'Enter dates as dd/mm/yyyy (or C / U)'));
     localStorage.setItem('eb3.vbManual', JSON.stringify({ bulletin: b, fad: f, dff: d })); location.reload();
   };
+  $('#vbp').oninput = e => { const r = parseVbPaste(e.target.value), ok = r.fad || r.dff;
+    $('#vbpr').innerHTML = ok ? `✔ ${_('Đã nhận', 'Detected')}: ${r.bulletin || '?'} · A: <b>${r.fad ? (D(r.fad) ? fmt(r.fad) : r.fad) : '—'}</b> · B: <b>${r.dff ? (D(r.dff) ? fmt(r.dff) : r.dff) : '—'}</b> — ${_('bấm Lưu', 'press Save')}` : _('Chưa nhận ra hàng “Other Workers” – hãy dán đủ trang.', 'Could not find the “Other Workers” row – paste the full page.');
+    if (r.bulletin) $('#vbm').value = r.bulletin; if (r.fad) $('#vbf').value = D(r.fad) ? fmt(r.fad) : r.fad; if (r.dff) $('#vbd').value = D(r.dff) ? fmt(r.dff) : r.dff; };
   const x = $('#vbx'); if (x) x.onclick = () => { localStorage.removeItem('eb3.vbManual'); location.reload(); };
 }
 
