@@ -1,0 +1,13 @@
+{
+  "name": "eb3-status",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Theo dõi hồ sơ EB3 Other Workers (Unskilled) - Visa Bulletin, NVC, HCMC, DOL/USCIS",
+  "scripts": {
+    "update": "node scripts/update.mjs",
+    "dev": "npx --yes serve public -l 3000"
+  },
+  "dependencies": { "xlsx": "^0.18.5" },
+  "engines": { "node": ">=20" }
+}

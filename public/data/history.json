@@ -1,0 +1,17 @@
+{
+  "_note": "Lịch sử Final Action Date của EB3 Other Workers (Chargeability: All Areas, áp dụng cho Việt Nam). Điểm có seed=true là số ƯỚC TÍNH khởi tạo, sẽ bị thay bằng số liệu thật từ Visa Bulletin khi bot cập nhật chạy.",
+  "category": "EB3 Other Workers - All Chargeability",
+  "points": [
+    {"m":"2021-12","fad":"2017-01-01","seed":true},
+    {"m":"2022-06","fad":"2018-10-01","seed":true},
+    {"m":"2022-12","fad":"2019-03-01","seed":true},
+    {"m":"2023-06","fad":"2019-10-01","seed":true},
+    {"m":"2023-12","fad":"2020-01-01","seed":true},
+    {"m":"2024-06","fad":"2020-07-01","seed":true},
+    {"m":"2024-12","fad":"2021-01-01","seed":true},
+    {"m":"2025-06","fad":"2021-07-01","seed":true},
+    {"m":"2025-12","fad":"2021-11-01","seed":true},
+    {"m":"2026-06","fad":"2022-03-01","seed":true},
+    {"m":"2026-12","fad":"2022-07-01","seed":true}
+  ]
+}
