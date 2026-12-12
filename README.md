@@ -25,3 +25,9 @@ Nguồn lỗi thì giữ dữ liệu cũ. **Lần đầu**: GitHub → Actions �
 npm run dev      # http://localhost:3000
 npm run update   # chạy bot cập nhật (cần mạng tới các site chính phủ Mỹ)
 ```
+
+## Cài như app (PWA)
+- **Android (Chrome):** mở website → nút **Cài app** (hoặc menu ⋮ → *Cài đặt ứng dụng*).
+- **iPhone (Safari):** nút Chia sẻ → **Thêm vào Màn hình chính**.
+- Có icon, chạy toàn màn hình, xem lại được khi mất mạng (service worker `public/sw.js`, ưu tiên dữ liệu mới khi có mạng).
+- Đưa lên CH Play / App Store là bước riêng (cần bọc bằng Trusted Web Activity / Capacitor và tài khoản nhà phát triển).

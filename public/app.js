@@ -282,6 +282,11 @@ function toast(m) { const t = document.createElement('div'); t.className = 'toas
   $('#menuBtn').onclick = () => $('#sidebar').classList.toggle('open');
   $('#themeBtn').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; localStorage.setItem('eb3.theme', t); };
   $('#ov').onclick = e => { if (e.target.id === 'ov') closeModal(); };
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { });
+  let dip; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); dip = e; $('#installBtn').style.display = ''; });
+  $('#installBtn').onclick = async () => { if (dip) { dip.prompt(); await dip.userChoice; dip = null; $('#installBtn').style.display = 'none'; } };
+  const ios = /iphone|ipad/i.test(navigator.userAgent) && !navigator.standalone;
+  if (ios && !store.get('iosHint', false)) { store.set('iosHint', true); toast('iPhone: bấm nút Chia sẻ → “Thêm vào Màn hình chính” để cài app'); }
   await load();
   const g = DATA.pages?.generated || DATA['visa-bulletin']?.generated;
   $('#fresh').textContent = g ? 'Dữ liệu: ' + fmt(g.slice(0, 10)) : 'Dữ liệu khởi tạo';
