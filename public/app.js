@@ -81,21 +81,24 @@ const svgIcon = id => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor
 const PHC = { DOL: 'var(--violet)', USCIS: '#818cf8', NVC: 'var(--blue)', HCMC: 'var(--green)', US: 'var(--amber)' };
 function stepper(c, st) {
   const S = DATA.steps, phases = [...new Set(S.map(x => x.phase))];
+  const eta = {}; try { roadmap(c).forEach(r => { eta[r.s.id] = r; }); } catch (e) {}
   return `<div class="rail">${phases.map(ph => {
     const items = S.map((x, i) => ({ x, i })).filter(o => o.x.phase === ph), done = items.filter(o => o.i < st.cur).length;
     return `<div class="ph-col" style="--pc:${PHC[ph]}"><div class="ph-h"><b>${PH[ph]}</b><span>${done}/${items.length}</span></div><div class="ph-bar"><i style="width:${done / items.length * 100}%"></i></div>
     ${items.map(({ x, i }) => { const cls = i < st.cur ? 'done' : i === st.cur ? 'cur' : '', d = c.steps?.[x.id];
-      return `<div class="stp ${cls}" title="${esc(sWho(x))}"><div class="ico">${svgIcon(x.id)}${i < st.cur ? '<em>✓</em>' : ''}</div><div class="tx"><small>${_('Bước', 'Step')} ${i + 1}</small><div>${esc(sName(x))}</div>${d && d !== true ? `<time>${fmt(d)}</time>` : ''}${i === st.cur ? `<span class="here">${_('Bạn đang ở đây', 'You are here')}</span>` : ''}</div></div>`; }).join('')}</div>`;
+      return `<div class="stp ${cls}" title="${esc(sWho(x))}"><div class="ico">${svgIcon(x.id)}${i < st.cur ? '<em>✓</em>' : ''}</div><div class="tx"><small>${_('Bước', 'Step')} ${i + 1}</small><div>${esc(sName(x))}</div>${d && d !== true ? `<time>${fmt(d)}</time>` : (i >= st.cur && eta[x.id] ? `<time class="eta" title="${_('Ngày dự báo (trung vị)', 'Forecast date (median)')}">≈ ${fmt(eta[x.id].md)}</time>` : '')}${i === st.cur ? `<span class="here">${_('Bạn đang ở đây', 'You are here')}</span>` : ''}</div></div>`; }).join('')}</div>`;
   }).join('')}</div>`;
 }
 
 /* ---------- Hồ sơ ---------- */
-const cases = () => store.get('cases', []);
+// Priority Date trống/sai → tự lấy từ ngày nộp PERM (bước 3) nếu đã nhập
+const cases = () => store.get('cases', []).map(c => (!D(c.pd) && D(c.steps?.perm_filed)) ? { ...c, pd: c.steps.perm_filed } : c);
 const saveCases = c => { store.set('cases', c); if (typeof renderFresh === 'function') renderFresh(); };
 const cTitle = c => c.label || c.caseNo || '—';
 function stepState(c) {
   const S = DATA.steps; const done = S.map(s => c.steps?.[s.id]);
-  let cur = done.findIndex(d => !d); if (cur < 0) cur = S.length;
+  let last = -1; done.forEach((d, i) => { if (d) last = i; });   // bước hiện tại = ngay sau bước xa nhất đã xong (bước trước đó coi như đã qua)
+  const cur = last + 1;
   return { done, cur, pct: Math.round(100 * cur / S.length) };
 }
 function roadmap(c) {
@@ -174,6 +177,7 @@ function caseCard(c, idx) {
    ${c.attorney ? `<span class="hint" style="margin-left:auto">${esc(c.attorney)}</span>` : ''}</div>
   <div class="progress"><i style="width:${st.pct}%"></i></div>
   <p style="margin:8px 0 2px"><b>${_('Đang ở', 'Currently at')}:</b> ${cur ? esc(sName(cur)) : _('Đã hoàn tất mọi bước', 'All steps completed')}${next ? ` &nbsp;→ <b>${_('Dự kiến xong', 'Expected by')}: ${fmt(next.md)}</b> <span class="hint">(${fmtM(next.lo)} – ${fmtM(next.hi)})</span>` : ''}</p>
+  <div class="lgd" style="font-size:12px;color:var(--tx3);margin:6px 0"><b style="color:var(--green)">● ${_('Ngày thực tế đã xảy ra', 'Actual date')}</b> &nbsp; <b style="color:var(--red)">● ${_('Ngày dự báo (trung vị)', 'Forecast date (median)')}</b></div>
   ${stepper(c, st)}
   ${interviewBlock(c, st, idx)}
   ${rm.length ? `<details><summary class="hint" style="cursor:pointer">${_('Dự báo các bước tiếp theo', 'Forecast for upcoming steps')}</summary><div class="tbl-wrap" style="margin-top:6px"><table class="tbl"><thead><tr><th>#</th><th>${_('Bước', 'Step')}</th><th class="num">${_('Sớm', 'Early')}</th><th class="num">${_('Trung vị', 'Median')}</th><th class="num">${_('Muộn', 'Late')}</th></tr></thead><tbody>${road}</tbody></table></div></details>` : ''}
@@ -227,7 +231,7 @@ function editCase(i) {
   const c = cases()[i];
   const rows = DATA.steps.map((s, k) => { const v = c.steps?.[s.id]; return `<tr><td>${k + 1}</td><td>${esc(sName(s))}</td><td><input type="checkbox" data-k="${s.id}" ${v ? 'checked' : ''}></td><td><input class="inp" type="date" data-d="${s.id}" min="${MIN_D}" max="${maxD()}" value="${v && v !== true && D(v) ? v : ''}" style="padding:3px 6px"></td></tr>`; }).join('');
   openModal(`<div class="modal-h">${_('Cập nhật', 'Update')} ${esc(cTitle(c))}<button class="btn btn-xs" id="mx">✕</button></div><div class="modal-b">
-   <div class="form" style="margin-bottom:10px"><div><label class="lbl">${_('Nhãn hồ sơ', 'Case label')}</label><input class="inp" id="mlb" value="${esc(c.label || '')}"></div><div><label class="lbl">Priority Date</label><input class="inp" type="date" id="mpd" min="${MIN_D}" max="${maxD()}" value="${D(c.pd) ? c.pd : ''}"></div><div><label class="lbl">Case number</label><input class="inp" id="mcn" value="${esc(c.caseNo || '')}" style="text-transform:uppercase"></div><div><label class="lbl">${_('Luật sư / đơn vị', 'Attorney / agency')}</label><input class="inp" id="mat" value="${esc(c.attorney || '')}"></div></div>
+   <div class="form" style="margin-bottom:10px"><div><label class="lbl">${_('Nhãn hồ sơ', 'Case label')}</label><input class="inp" id="mlb" value="${esc(c.label || '')}"></div><div><label class="lbl">Priority Date <span style="text-transform:none;font-weight:400">${_('(để trống = lấy từ ngày nộp PERM, bước 3)', '(blank = PERM filing date, step 3)')}</span></label><input class="inp" type="date" id="mpd" min="${MIN_D}" max="${maxD()}" value="${D(c.pd) ? c.pd : ''}"></div><div><label class="lbl">Case number</label><input class="inp" id="mcn" value="${esc(c.caseNo || '')}" style="text-transform:uppercase"></div><div><label class="lbl">${_('Luật sư / đơn vị', 'Attorney / agency')}</label><input class="inp" id="mat" value="${esc(c.attorney || '')}"></div></div>
    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>${_('Bước', 'Step')}</th><th>${_('Xong', 'Done')}</th><th>${_('Ngày', 'Date')}</th></tr></thead><tbody>${rows}</tbody></table></div>
    <p class="hint">${_('Tick “Xong” cho bước đã hoàn thành; nhập ngày (nếu biết) để dự báo chính xác hơn.', 'Tick “Done” for completed steps; add the date (if known) for a more accurate forecast.')}</p></div>
    <div class="modal-f"><button class="btn" id="mc">${_('Hủy', 'Cancel')}</button><button class="btn btn-primary" id="ms">${_('Lưu', 'Save')}</button></div>`);
