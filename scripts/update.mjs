@@ -18,7 +18,7 @@ async function updateBulletin() {
     const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 2 - k, 1)); // gồm cả tháng kế (thường ra trước)
     const y = d.getUTCFullYear(), mi = d.getUTCMonth(), m = `${y}-${String(mi + 1).padStart(2, '0')}`;
     if (have.has(m) && latest) continue;
-    const b = await fetchBulletin(y, mi);
+    let b; try { b = await fetchBulletin(y, mi); } catch (e) { log('Visa Bulletin: nguồn chặn truy cập tự động (' + e.message.split(' ').slice(0, 2).join(' ') + ') → dừng, thử lại ở lần chạy sau'); break; }
     if (!b) continue;
     const p = parseBulletin(b.html);
     if (!p.fad?.ow || p.fad.ow === 'U') { log('không đọc được OW', m); continue; }
@@ -62,6 +62,8 @@ async function updateEmployers() {
   links.sort((a, b) => fyOf(b) - fyOf(a));
   const chosen = links.slice(0, 5);   // ~5 năm gần nhất
   if (!chosen.length) throw new Error('không thấy file PERM Disclosure');
+  const prev = rd('employers.json', {});
+  if (process.env.PERM !== '1' && prev.status === 'ok' && JSON.stringify(prev.files) === JSON.stringify(chosen) && fs.existsSync(path.join(DATA, 'employer-index.json'))) { log('PERM: DOL chưa có file mới → giữ dữ liệu cũ, không tải lại'); return; }
   const idxEmp = new Map();   // chỉ mục theo hãng (mọi quốc tịch + riêng Việt Nam) để tra theo tên hãng
   const by = new Map(), byYear = {}, byState = {}, byJob = {};
   let total = 0, fyMax = 0;
@@ -116,6 +118,6 @@ async function updateEmployers() {
 }
 
 // PERM Disclosure rất nặng và DOL công bố theo quý → chỉ chạy thứ Hai (hoặc khi PERM=1 / chưa có dữ liệu)
-const permDue = process.env.PERM === '1' || new Date().getUTCDay() === 1 || rd('employers.json', {}).status !== 'ok';
+const permDue = true;   // luôn kiểm tra danh sách file DOL (nhẹ); chỉ tải nặng khi DOL có file mới (DOL công bố theo quý)
 const steps = [['visa-bulletin', updateBulletin], ['pages', updatePages], ...(permDue ? [['employers', updateEmployers]] : [])];
 for (const [n, f] of steps) { try { await f(); } catch (e) { log(n, 'THẤT BẠI:', e.message); } }

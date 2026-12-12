@@ -441,6 +441,7 @@ function viewVB() {
    <div class="kpi"><div class="l">${_('Ngày chốt cấp visa – FAD (OW)', 'Final Action Date (OW)')}</div><div class="v">${fmt(vb?.ow?.fad)}</div><div class="s">Bulletin ${vb?.bulletin || '—'}</div></div>
    <div class="kpi"><div class="l">${_('Ngày chốt nộp hồ sơ – DFF (OW)', 'Dates for Filing (OW)')}</div><div class="v">${fmt(vb?.ow?.dff)}</div><div class="s">${vb?.seed ? _('chờ cập nhật', 'pending update') : _('USCIS chọn bảng nào mỗi tháng – xem trang USCIS', 'USCIS announces monthly which chart to use')}</div></div>
    <div class="kpi"><div class="l">${_('Nguồn', 'Source')}</div><div class="v" style="font-size:15px"><a href="${esc(vb?.url)}" target="_blank" rel="noopener">travel.state.gov</a></div><div class="s">${_('Việt Nam thuộc “All Chargeability Areas”', 'Vietnam falls under “All Chargeability Areas”')}</div></div></div>
+  <div class="card"><div class="card-t">🏛 ${_('USCIS: tháng này dùng Bảng A hay Bảng B?', 'USCIS: Chart A or Chart B this month?')}</div>${srcList(['uscis_charts'], 4)}</div>
   ${vb?.seed || vb?.manual ? vbManualForm(vb) : ''}
   ${glossCard('vb')}
   <div class="card"><div class="card-t">${_('Lịch sử ngày chốt cấp visa (FAD)', 'Final Action Date history')}</div>${lineChart(DATA.history?.points || [])}</div>
