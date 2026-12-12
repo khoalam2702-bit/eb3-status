@@ -326,6 +326,7 @@ function caseCard(c, idx) {
   <div class="lgd" style="font-size:12px;color:var(--tx3);margin:6px 0"><b style="color:var(--green)">● ${_('Ngày thực tế đã xảy ra', 'Actual date')}</b> &nbsp; <b style="color:var(--red)">● ${_('Ngày dự báo (trung vị)', 'Forecast date (median)')}</b></div>
   ${empBlock(c)}
   ${lawBlock(c)}
+  ${typeof prepSummary === 'function' ? prepSummary(c, idx) : ''}
   ${stepper(c, st)}
   ${interviewBlock(c, st, idx)}
   ${rm.length ? `<details><summary class="hint" style="cursor:pointer">${_('Dự báo các bước tiếp theo', 'Forecast for upcoming steps')}</summary><div class="tbl-wrap" style="margin-top:6px"><table class="tbl"><thead><tr><th>#</th><th>${_('Bước', 'Step')}</th><th class="num">${_('Sớm', 'Early')}</th><th class="num">${_('Trung vị', 'Median')}</th><th class="num">${_('Muộn', 'Late')}</th></tr></thead><tbody>${road}</tbody></table></div></details>` : ''}
@@ -412,10 +413,11 @@ function viewCases() {
   };
   renderNotify(); hydrateEmployers();
   $('#list').onclick = e => {
-    const b = e.target.closest('[data-act]'); if (!b) return; const i = +b.closest('[data-i]').dataset.i, c = cases()[i];
+    const b = e.target.closest('[data-act],[data-prep]'); if (!b) return; const i = +b.closest('[data-i]').dataset.i, c = cases()[i];
     if (b.dataset.act === 'del' && confirm(_('Xóa hồ sơ ', 'Delete case ') + cTitle(c) + '?')) { const a = cases(); a.splice(i, 1); saveCases(a); viewCases(); }
     if (b.dataset.act === 'ceac') { navigator.clipboard?.writeText(c.caseNo).catch(() => { }); toast(_('Đã copy ', 'Copied ') + c.caseNo); window.open(CEAC, '_blank', 'noopener'); }
     if (b.dataset.act === 'edit') editCase(i);
+    if (b.dataset.prep || b.dataset.act === 'prep') { LS.set('eb3.prepCase', i); LS.set('eb3.prepTab', b.dataset.prep || 'docs'); location.hash = 'prep'; }
     if (b.dataset.act === 'addcase') {
       const v = (prompt(_('Nhập Case number (vd HCM2024123456):', 'Enter the Case number (e.g. HCM2024123456):')) || '').trim().toUpperCase().replace(/\s+/g, '');
       if (!v) return; if (!/^[A-Z]{3}\d{10}$/.test(v)) return toast(_('Case number chưa đúng dạng', 'Invalid Case number format'));

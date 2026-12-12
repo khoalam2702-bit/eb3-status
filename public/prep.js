@@ -39,16 +39,17 @@ const PREP_FAQ = [
   ['“Administrative Processing” kéo dài bao lâu?', 'Không có mốc cố định công khai. Theo dõi email và trạng thái CEAC; hỏi luật sư.', 'How long does Administrative Processing take?', 'There is no published fixed timeline. Watch your email and CEAC status; ask your attorney.'],
   ['Nếu hãng bảo lãnh ngừng hoạt động?', 'Hỏi luật sư ngay – có thể ảnh hưởng I-140 và hồ sơ. Xem khối “Tình hình hãng bảo trợ” ở Hồ sơ của tôi.', 'What if the sponsoring employer stops operating?', 'Ask your attorney right away – it can affect the I-140 and your case. See the “Sponsoring employer status” block in My cases.']
 ];
-const pSt = key => LS.get('eb3.prep.' + key, {});
 const caseKey = c => c.caseNo || c.label || 'case';
+// Trạng thái checklist nằm TRONG hồ sơ (c.prep) để xuất/nhập JSON cùng hồ sơ; tự chuyển dữ liệu cũ từ localStorage
+const pSt = c => c.prep || LS.get('eb3.prep.' + caseKey(c), {});
 let PREP_I = 0, PREP_T = 'docs';
 function prepNum(i) { return `<span class="num-b">${i}</span>`; }
 function prepChecklist(c, groups) {
-  const st = pSt(caseKey(c)); let n = 0;
+  const st = pSt(c); let n = 0;
   return groups.map(g => `<div class="ph" style="--c:${g.c}">${esc(_(g.vi, g.en))}</div>${g.items.map(([id, vi, en]) => { n++; const k = (g.id || 'iv') + ':' + id; return `<label class="prow ${st[k] ? 'done' : ''}">${prepNum(n)}<input type="checkbox" data-pk="${k}" ${st[k] ? 'checked' : ''}><span class="t">${esc(_(vi, en))}</span></label>`; }).join('')}`).join('');
 }
 function prepProgress(c) {
-  const st = pSt(caseKey(c)), all = PREP_DOCS.flatMap(g => g.items.map(i => g.id + ':' + i[0])), n = all.filter(k => st[k]).length;
+  const st = pSt(c), all = PREP_DOCS.flatMap(g => g.items.map(i => g.id + ':' + i[0])), n = all.filter(k => st[k]).length;
   return `<div style="display:flex;gap:10px;align-items:center"><div class="progress" style="flex:1"><i style="width:${Math.round(100 * n / all.length)}%"></i></div><b>${n}/${all.length}</b></div>`;
 }
 // ---- Người đi kèm
@@ -175,11 +176,30 @@ function viewPrep() {
    <div class="tabs">${tabs.map(t => `<button class="tab ${t[0] === PREP_T ? 'on' : ''}" data-pt="${t[0]}">${t[1]} ${t[2]}</button>`).join('')}</div>${body}`;
   $('#pc').onchange = e => { LS.set('eb3.prepCase', +e.target.value); viewPrep(); };
   document.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { LS.set('eb3.prepTab', b.dataset.pt); viewPrep(); });
-  $('#main').onchange = e => { const k = e.target.dataset?.pk; if (!k) return; const key = caseKey(c), s = pSt(key); s[k] = e.target.checked; LS.set('eb3.prep.' + key, s); viewPrep(); };
+  $('#main').onchange = e => { const k = e.target.dataset?.pk; if (!k) return; const a = cases(), cc = a[PREP_I]; cc.prep = { ...pSt(cc), [k]: e.target.checked }; saveCases(a); viewPrep(); };
   const f2 = $('#fadd2'); if (f2) f2.onclick = () => feeModal(PREP_I, -1);
   document.querySelectorAll('[data-fee]').forEach(b => b.onclick = () => feeModal(PREP_I, +b.dataset.fee));
   const fa = $('#fadd'); if (fa) fa.onclick = () => famModal(PREP_I, -1);
   document.querySelectorAll('[data-fe]').forEach(b => b.onclick = () => famModal(PREP_I, +b.dataset.fe));
   document.querySelectorAll('[data-fd]').forEach(b => b.onclick = () => { const a = cases(); a[PREP_I].family.splice(+b.dataset.fd, 1); saveCases(a); viewPrep(); });
   document.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => dlModal(PREP_I, b.dataset.dl));
+}
+
+// Tóm tắt "Chuẩn bị & chi phí" hiển thị ngay trong thẻ Hồ sơ của tôi (dữ liệu lưu trong chính hồ sơ → xuất/nhập JSON cùng hồ sơ)
+function prepSummary(c, idx) {
+  const st = pSt(c), all = PREP_DOCS.flatMap(g => g.items.map(i => g.id + ':' + i[0])), n = all.filter(k => st[k]).length;
+  const fl = feesOf(c), tot = {}; let missing = 0;
+  fl.forEach(f => { if (f.unit == null) { missing++; return; } const t = tot[f.cur] = tot[f.cur] || { all: 0, paid: 0 }, line = f.unit * feeQty(c, f); t.all += line; if (f.paid) t.paid += line; });
+  const feeTxt = Object.keys(tot).length ? Object.entries(tot).map(([cu, t]) => `${_('đã đóng', 'paid')} <b>${money(t.paid, cu)}</b> / ${_('tổng', 'total')} <b>${money(t.all, cu)}</b>`).join(' · ') : _('chưa nhập đơn giá', 'no prices yet');
+  const dls = DEADLINES.map(d => ({ d, dd: D(c[d[0]]) })).filter(x => x.dd).map(x => ({ ...x, left: Math.round((x.dd - today()) / DAY) })).sort((a, b) => a.left - b.left)[0];
+  const kids = (c.family || []).filter(m => m.rel === 'child' && D(m.dob)).map(m => ({ m, left: Math.round((addYears(D(m.dob), 21) - today()) / DAY) })).filter(x => x.left > 0).sort((a, b) => a.left - b.left)[0];
+  const B = (tab, t) => `<button class="btn btn-xs" data-prep="${tab}">${t} →</button>`;
+  return `<div class="emp prepsum"><div class="card-t" style="margin-bottom:4px">📋 ${_('Chuẩn bị & chi phí', 'Preparation & costs')}</div>
+   <div class="sumgrid">
+    <div><small>${_('Giấy tờ', 'Documents')}</small><b>${n}/${all.length}</b><div class="progress"><i style="width:${Math.round(100 * n / all.length)}%"></i></div>${B('docs', _('Mở', 'Open'))}</div>
+    <div><small>${_('Người đi kèm', 'Family')}</small><b>${(c.family || []).length}</b><div class="hint">${kids ? '⚠ ' + _('con 21 tuổi sau ~', 'child turns 21 in ~') + Math.round(kids.left / 30.4) + _(' tháng', ' mo') : '—'}</div>${B('fam', _('Nhập', 'Enter'))}</div>
+    <div><small>${_('Hạn gần nhất', 'Next deadline')}</small><b>${dls ? (dls.left < 0 ? _('quá hạn', 'overdue') : dls.left + ' ' + _('ngày', 'd')) : '—'}</b><div class="hint">${dls ? esc(_(dls.d[1], dls.d[2]).split('(')[0]) : _('chưa nhập', 'not set')}</div>${B('dl', _('Nhập', 'Enter'))}</div>
+    <div><small>${_('Phí', 'Fees')}</small><div style="font-size:13px">${feeTxt}</div>${missing ? `<div class="hint">${missing} ${_('khoản chưa có giá', 'item(s) unpriced')}</div>` : ''}${B('fee', _('Nhập / xem', 'Enter / view'))}</div>
+   </div>
+   <div class="hint" style="margin-top:4px">💾 ${_('Dữ liệu này nằm trong hồ sơ nên được xuất/nhập cùng file JSON.', 'This data lives inside the case, so it is exported/imported with the JSON file.')}</div></div>`;
 }
