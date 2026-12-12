@@ -83,7 +83,7 @@ async function updateEmployers() {
     const cStat = find(/^CASE_STATUS$/i);
     const cEdu = find(/JOB_INFO_EDUCATION$/i, /EDUCATION_LEVEL/i, /MIN.*EDUCATION/i, /EDUCATION/i);
     const cExp = find(/EXPERIENCE_NUM_MONTHS/i, /EXP.*MONTHS/i);
-    const cLaw = find(/FIRM.*NAME/i, /(ATTY|ATTORNEY|AGENT).*BUSINESS.*NAME/i, /ATTY_AG.*(NAME|BUSINESS)/i);
+    const cLaw = find(/^ATTY_AG_LAW_FIRM_NAME$/i, /^AGENT_ATTORNEY_FIRM_NAME$/i);   // tên hãng luật (mẫu mới / mẫu cũ)
     log('  cột luật sư/đại diện:', cLaw || '(không thấy)', '| ứng viên:', keys.filter(k => /ATTY|ATTORNEY|AGENT|FIRM/i.test(k)).join(', '));
     const cCtry = find(/COUNTRY_OF_CITIZENSHIP/i, /CITIZENSHIP/i, /BIRTH.*COUNTRY/i, /COUNTRY.*BIRTH/i, /WORKER.*COUNTRY/i);
     const cDec = find(/DECISION_DATE/i);
