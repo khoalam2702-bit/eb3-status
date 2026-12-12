@@ -96,3 +96,4 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .stp time.nodate{color:var(--tx3)}
 .emp{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;background:var(--acc-bg,transparent)}
 .emp-info{margin:2px 0 8px;line-height:1.5}.emp-links{display:flex;gap:8px;flex-wrap:wrap}.emp-links a{text-decoration:none}
+.emp-verdict{margin:2px 0 6px}.emp-news ul{margin:2px 0 4px;padding-left:18px}.emp-news li.nb a{color:var(--red,#f87171);font-weight:600}.emp-news li.nr a{color:var(--amber,#fbbf24)}

@@ -182,13 +182,16 @@ async function empStats(name) {
   return { fys: EMPIDX.fys, hit: hit.length, near: near.map(e => e.n), t: sum(hit, 't'), v: sum(hit, 'v'), tFy: byFy('t'), vFy: byFy('v'), gen: EMPIDX.generated };
 }
 function empBlock(c) {
-  if (!c.employer && !c.employerUrl) return '';
-  const q = encodeURIComponent((c.employer || '') + ' company news'), q2 = encodeURIComponent((c.employer || '') + ' PERM layoffs OR bankruptcy OR closure');
   const host = c.employerUrl ? new URL(c.employerUrl).hostname : '';
-  return `<div class="emp" data-url="${esc(c.employerUrl || '')}"><div class="card-t" style="margin-bottom:4px">🏭 ${_('Hãng bảo trợ', 'Sponsoring employer')}: <b>${esc(c.employer || host)}</b></div>
+  if (!c.employer && !c.employerUrl) return `<div class="emp"><div class="hint">🏭 ${_('Chưa nhập hãng bảo trợ.', 'No sponsoring employer yet.')} <button class="btn btn-xs" data-act="edit">+ ${_('Thêm hãng & website', 'Add employer & website')}</button></div></div>`;
+  const nm = encodeURIComponent(c.employer || host), L = (u, t) => `<a class="btn btn-xs" href="${u}" target="_blank" rel="noopener">${t}</a>`;
+  return `<div class="emp" data-url="${esc(c.employerUrl || '')}" data-name="${esc(c.employer || '')}"><div class="card-t" style="margin-bottom:4px">🏭 ${_('Tình hình hãng bảo trợ', 'Sponsoring employer status')}: <b>${esc(c.employer || host)}</b> <button class="btn btn-xs" data-act="edit" style="margin-left:auto">✎ ${_('Sửa', 'Edit')}</button></div>
+   <div class="emp-verdict"></div>
    <div class="emp-stats hint" data-name="${esc(c.employer || '')}">${c.employer ? _('Đang tra số liệu PERM của hãng…', 'Looking up PERM figures…') : ''}</div>
-   <div class="emp-info hint">${c.employerUrl ? _('Đang đọc website của hãng…', 'Reading the employer website…') : _('Chưa nhập website của hãng.', 'No employer website yet.')}</div>
-   <div class="emp-links">${c.employerUrl ? `<a class="btn btn-xs" href="${esc(c.employerUrl)}" target="_blank" rel="noopener">🌐 ${esc(host)}</a>` : ''}${c.employer ? `<a class="btn btn-xs" href="https://news.google.com/search?q=${q}" target="_blank" rel="noopener">📰 ${_('Tin mới về hãng', 'Latest news')}</a><a class="btn btn-xs" href="https://news.google.com/search?q=${q2}" target="_blank" rel="noopener">⚠ ${_('Cảnh báo (sa thải/phá sản/đóng cửa)', 'Warnings (layoffs/bankruptcy/closure)')}</a>` : ''}</div></div>`;
+   <div class="emp-info hint">${_('Đang đọc website và tin tức…', 'Reading website and news…')}</div>
+   <div class="emp-news"></div>
+   <div class="hint" style="margin:6px 0 4px">${_('Tra cứu nguồn chính thức (nên đối chiếu khi cần chắc chắn):', 'Official sources (cross-check when you need certainty):')}</div>
+   <div class="emp-links">${c.employerUrl ? L(esc(c.employerUrl), '🌐 ' + esc(host)) : ''}${L('https://opencorporates.com/companies?q=' + nm, '🏛 ' + _('Đăng ký kinh doanh (OpenCorporates)', 'Business registry (OpenCorporates)'))}${L('https://www.google.com/search?q=' + encodeURIComponent((c.employer || host) + ' Secretary of State business search'), '📋 ' + _('Secretary of State của bang', 'State Secretary of State'))}${L('https://www.courtlistener.com/?type=r&q=' + nm, '⚖ ' + _('Tra phá sản (CourtListener)', 'Bankruptcy search (CourtListener)'))}${L('https://news.google.com/search?q=' + encodeURIComponent('"' + (c.employer || host) + '"'), '📰 ' + _('Tin mới về hãng', 'Latest news'))}</div></div>`;
 }
 async function hydrateStats() {
   for (const el of document.querySelectorAll('.emp-stats[data-name]')) {
@@ -203,12 +206,22 @@ async function hydrateStats() {
 }
 async function hydrateEmployers() {
   hydrateStats();
-  for (const el of document.querySelectorAll('.emp[data-url]')) {
-    const url = el.dataset.url, box = el.querySelector('.emp-info'); if (!url) continue;
-    const key = 'eb3.emp.' + url; let v = null; try { v = JSON.parse(localStorage.getItem(key)); } catch { }
-    if (!v || Date.now() - new Date(v.checked) > 6 * 36e5) { try { const r = await fetch('/api/employer?url=' + encodeURIComponent(url)); const j = await r.json(); if (j.ok || !v) v = j; localStorage.setItem(key, JSON.stringify(v)); } catch { } }
+  for (const el of document.querySelectorAll('.emp[data-name]')) {
+    const url = el.dataset.url, name = el.dataset.name || ''; if (!url && !name) continue;
+    const box = el.querySelector('.emp-info'), vd = el.querySelector('.emp-verdict'), nw = el.querySelector('.emp-news');
+    const key = 'eb3.emp2.' + name + '|' + url; let v = null; try { v = JSON.parse(localStorage.getItem(key)); } catch { }
+    if (!v || Date.now() - new Date(v.checked) > 6 * 36e5) { try { const r = await fetch('/api/employer?url=' + encodeURIComponent(url) + '&name=' + encodeURIComponent(name)); const j = await r.json(); if (j.ok || !v) { j.firstBad = v?.firstBad || null; v = j; } if (v.news?.some(n => n.bad) && !v.firstBad) v.firstBad = v.checked; localStorage.setItem(key, JSON.stringify(v)); } catch { } }
     if (!v) { box.textContent = _('Chưa lấy được thông tin (mất mạng?).', 'Could not load info (offline?).'); continue; }
-    box.innerHTML = v.ok ? `<b>${esc(v.title || '')}</b>${v.description ? `<div>${esc(v.description)}</div>` : ''}<div>${v.modified ? _('Website cập nhật: ', 'Site updated: ') + esc(fmt(new Date(v.modified).toISOString().slice(0, 10))) + ' · ' : ''}${_('Kiểm tra lúc', 'Checked')} ${dt(new Date(v.checked))}</div>` : `${_('Không đọc được website (có thể bị chặn truy cập tự động). Bấm nút bên dưới để mở trực tiếp.', 'Could not read the website (automated access may be blocked). Use the button below to open it directly.')}`;
+    const s = v.site, bad = (v.news || []).filter(n => n.bad), risk = (v.news || []).filter(n => n.risk);
+    const alive = s ? (s.ok ? 'up' : 'down') : 'na';
+    let cls = 'b-gray', txt = _('Chưa đủ dữ liệu để kết luận', 'Not enough data to conclude');
+    if (bad.length) { cls = 'b-red'; txt = _('⚠ Có tin phá sản / đóng cửa / giải thể – cần kiểm tra ngay', '⚠ Bankruptcy / closure / dissolution news – check now'); }
+    else if (alive === 'down') { cls = 'b-amber'; txt = _('Website không truy cập được – nên kiểm tra thêm', 'Website unreachable – verify further'); }
+    else if (risk.length) { cls = 'b-amber'; txt = _('Có tin tiêu cực (sa thải/kiện tụng/vi phạm…) – theo dõi', 'Negative news (layoffs/lawsuits/violations…) – monitor'); }
+    else if (alive === 'up' || v.news) { cls = 'b-green'; txt = _('Chưa thấy dấu hiệu ngừng hoạt động (website hoạt động, không có tin xấu trong 12 tháng)', 'No sign of closure found (website up, no bad news in 12 months)'); }
+    vd.innerHTML = `<span class="badge ${cls}">${txt}</span> <span class="hint">${_('Kiểm tra lúc', 'Checked')} ${dt(new Date(v.checked))}${v.firstBad ? ' · ' + _('thấy cảnh báo từ', 'warning first seen') + ' ' + dt(new Date(v.firstBad)) : ''}</span>`;
+    box.innerHTML = s ? (s.ok ? `<b>${esc(s.title || '')}</b>${s.description ? `<div>${esc(s.description)}</div>` : ''}${s.modified && !isNaN(new Date(s.modified)) ? `<div>${_('Website cập nhật: ', 'Site updated: ')}${esc(fmt(new Date(s.modified).toISOString().slice(0, 10)))}</div>` : ''}` : _('Không đọc được website (có thể bị chặn truy cập tự động hoặc đã ngừng). Mở trực tiếp bằng nút bên dưới.', 'Could not read the website (automated access may be blocked, or it is down). Open it with the button below.')) : '';
+    nw.innerHTML = (v.news || []).length ? `<div class="hint" style="margin-top:4px"><b>${_('Tin gần đây (12 tháng, Google News)', 'Recent news (12 months, Google News)')}</b></div><ul class="l">${v.news.slice(0, 5).map(n => `<li class="${n.bad ? 'nb' : n.risk ? 'nr' : ''}"><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a> <span class="hint">${esc(n.source || '')}${n.date && !isNaN(new Date(n.date)) ? ' · ' + esc(fmt(new Date(n.date).toISOString().slice(0, 10))) : ''}</span></li>`).join('')}</ul>` : (v.news ? `<div class="hint">${_('Không có tin báo chí nào về hãng trong 12 tháng (hãng nhỏ thường như vậy).', 'No press coverage in the last 12 months (common for small firms).')}</div>` : '');
   }
 }
 function caseCard(c, idx) {
@@ -240,12 +253,13 @@ function viewCases() {
     <div><label class="lbl">Priority Date</label><input class="inp" type="date" name="pd" min="${MIN_D}" max="${maxD()}"></div>
     <div><label class="lbl">${_('Case number · không bắt buộc', 'Case number · optional')}</label><input class="inp" name="caseNo" placeholder="HCM2024123456" maxlength="16" style="text-transform:uppercase"></div>
     <div><label class="lbl">${_('Đã hoàn thành đến bước', 'Completed up to step')}</label><select class="inp" name="upto">${S.map((s, i) => `<option value="${i}" ${i === 3 ? 'selected' : ''}>${i + 1}. ${esc(sName(s).slice(0, 46))}</option>`).join('')}<option value="-1">${_('Chưa bước nào', 'None yet')}</option></select></div>
+    <div style="grid-column:1/-1;margin-top:2px"><span class="hint"><b>${_('Bộ hồ sơ: đương đơn + luật sư + hãng bảo trợ – nhập và lưu chung một lần', 'One case file: applicant + attorney + sponsoring employer – entered and saved together')}</b></span></div>
+    <div><label class="lbl">${_('Luật sư / đơn vị hỗ trợ', 'Attorney / agency')}</label><input class="inp" name="attorney" maxlength="60"></div>
+    <div><label class="lbl">${_('Hãng bảo trợ việc làm', 'Sponsoring employer')}</label><input class="inp" name="employer" maxlength="80"></div>
+    <div><label class="lbl">${_('Website của hãng', 'Employer website')}</label><input class="inp" name="employerUrl" maxlength="200" placeholder="https://..."></div>
     <div><button class="btn btn-primary" style="width:100%">${_('Thêm & theo dõi', 'Add & track')}</button></div>
    </form>
-   <details style="margin-top:10px"><summary class="hint" style="cursor:pointer;color:var(--acc);font-weight:700">${_('Thông tin thêm (không bắt buộc)', 'More details (optional)')}</summary>
-    <div class="form" style="margin-top:8px"><div><label class="lbl">${_('Luật sư / đơn vị hỗ trợ', 'Attorney / agency')}</label><input class="inp" name="attorney" form="addF" maxlength="60"></div>
-    <div><label class="lbl">${_('Hãng bảo trợ việc làm', 'Sponsoring employer')}</label><input class="inp" name="employer" form="addF" maxlength="80"></div>
-    <div><label class="lbl">${_('Website của hãng', 'Employer website')}</label><input class="inp" name="employerUrl" form="addF" maxlength="200" placeholder="https://..."></div></div></details>
+   
    <div class="info"><b>${_('Khi nào có Case number?', 'When do you get the Case number?')}</b> ${_('Hồ sơ qua luật sư: chỉ cần Nhãn và Priority Date (ghi trên thông báo I-140) là theo dõi được. Case number (nếu luật sư gửi, có từ bước 7) chỉ để tự tra trạng thái trên CEAC.', 'Cases handled by an attorney: a label and the Priority Date (on the I-140 approval notice) are enough. The Case number (if your attorney shares it, available from step 7) is only for checking the status on CEAC yourself.')}</div>
    <p class="note" style="margin:8px 0 0">🔒 ${_('Dữ liệu chỉ lưu trong trình duyệt của bạn, không gửi lên máy chủ. CEAC có captcha nên website không tự đọc được trạng thái; bấm “Mở CEAC” rồi cập nhật bước tại đây. Muốn chuyển máy: Xuất / Nhập JSON.', 'Data stays in your browser and is never sent to a server. CEAC uses a captcha, so this site cannot read the status for you; click “Open CEAC”, then update the steps here. To move devices: Export / Import JSON.')}</p></div>
   <div id="list">${list.length ? list.map(caseCard).join('') : `<div class="card empty">${_('Chưa có hồ sơ nào. Thêm hồ sơ ở trên.', 'No cases yet. Add one above.')}</div>`}</div>
