@@ -282,6 +282,7 @@ async function hydrateEmployers() {
     box.innerHTML = s ? (s.ok ? `<b>${esc(s.title || '')}</b>${s.description && s.description !== s.title ? `<div>${esc(s.description)}</div>` : ''}${s.modified && !isNaN(new Date(s.modified)) ? `<div>${_('Website cập nhật: ', 'Site updated: ')}${esc(fmt(new Date(s.modified).toISOString().slice(0, 10)))}</div>` : ''}` : _('Không đọc được website (có thể bị chặn truy cập tự động hoặc đã ngừng). Mở trực tiếp bằng nút bên dưới.', 'Could not read the website (automated access may be blocked, or it is down). Open it with the button below.')) : '';
     nw.innerHTML = (v.news || []).length ? `<div class="hint" style="margin-top:4px"><b>${_('Tin gần đây (12 tháng, Google News)', 'Recent news (12 months, Google News)')}</b></div><ul class="l">${v.news.slice(0, 5).map(n => `<li class="${n.bad ? 'nb' : n.risk ? 'nr' : ''}"><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a> <span class="hint">${esc(n.source || '')}${n.date && !isNaN(new Date(n.date)) ? ' · ' + esc(fmt(new Date(n.date).toISOString().slice(0, 10))) : ''}</span></li>`).join('')}</ul>` : (v.news ? `<div class="hint">${_('Không có tin báo chí nào về hãng trong 12 tháng (hãng nhỏ thường như vậy).', 'No press coverage in the last 12 months (common for small firms).')}</div>` : '');
   }
+  detectNotes(); renderNotify();
 }
 let LAWIDX;
 async function lawStats(name) {
@@ -330,9 +331,48 @@ function caseCard(c, idx) {
   ${rm.length ? `<details><summary class="hint" style="cursor:pointer">${_('Dự báo các bước tiếp theo', 'Forecast for upcoming steps')}</summary><div class="tbl-wrap" style="margin-top:6px"><table class="tbl"><thead><tr><th>#</th><th>${_('Bước', 'Step')}</th><th class="num">${_('Sớm', 'Early')}</th><th class="num">${_('Trung vị', 'Median')}</th><th class="num">${_('Muộn', 'Late')}</th></tr></thead><tbody>${road}</tbody></table></div></details>` : ''}
   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${c.caseNo ? `<button class="btn btn-primary btn-xs" data-act="ceac">${_('Mở CEAC (đã copy Case)', 'Open CEAC (case copied)')}</button>` : ''}<button class="btn btn-xs" data-act="edit">${_('Cập nhật tiến trình', 'Update progress')}</button><button class="btn btn-xs btn-danger" data-act="del">${_('Xóa', 'Delete')}</button></div></div>`;
 }
+/* ---------- Thông báo tin mới về hồ sơ ---------- */
+const LS = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => localStorage.setItem(k, JSON.stringify(v)) };
+const notes = () => LS.get('eb3.notes', []);
+function addNote(id, lvl, vi, en) { const a = notes(); if (a.some(n => n.id === id)) return; a.unshift({ id, lvl, vi, en, ts: new Date().toISOString(), seen: false }); LS.set('eb3.notes', a.slice(0, 30)); }
+function detectNotes() {
+  try {
+    const vb = DATA['visa-bulletin'];
+    if (vb && !vb.seed && vb.ow) {
+      const snap = `${vb.bulletin}|${vb.ow.fad}|${vb.ow.dff}`, prev = localStorage.getItem('eb3.vbsnap');
+      if (prev && prev !== snap) addNote('vb:' + snap, 'blue', `Visa Bulletin ${vb.bulletin} có thay đổi: Bảng A ${D(vb.ow.fad) ? fmt(vb.ow.fad) : vb.ow.fad}, Bảng B ${D(vb.ow.dff) ? fmt(vb.ow.dff) : (vb.ow.dff || '—')}.`, `Visa Bulletin ${vb.bulletin} changed: Chart A ${D(vb.ow.fad) ? fmt(vb.ow.fad) : vb.ow.fad}, Chart B ${D(vb.ow.dff) ? fmt(vb.ow.dff) : (vb.ow.dff || '—')}.`);
+      localStorage.setItem('eb3.vbsnap', snap);
+    }
+    const cur = LS.get('eb3.curMap', {});
+    for (const c of cases()) {
+      const key = c.caseNo || c.label, pd = pdOf(c); if (!key) continue;
+      if (pd) { const f = forecastPD(pd); if (f) { if (f.current && cur[key] === false) addNote(`cur:${key}`, 'red', `🎉 ${cTitle(c)}: Priority Date đã đến hạn theo Visa Bulletin – chuẩn bị phỏng vấn!`, `🎉 ${cTitle(c)}: Priority Date is now current per the Visa Bulletin – prepare for the interview!`); cur[key] = !!f.current; } }
+      const v = LS.get(`eb3.emp2.${c.employer || ''}|${c.employerUrl || ''}`, null);
+      if (v) {
+        const seenN = LS.get('eb3.newsSeen', {}), seen = seenN[key] || [], nm = c.employer || c.employerUrl;
+        for (const n of (v.news || [])) if (!seen.includes(n.link) && (n.bad || n.risk)) addNote('news:' + n.link, n.bad ? 'red' : 'amber', `${nm}: ${n.bad ? '⚠ ' : ''}${n.title}`, `${nm}: ${n.bad ? '⚠ ' : ''}${n.title}`);
+        seenN[key] = [...new Set([...seen, ...(v.news || []).map(n => n.link)])].slice(-60); LS.set('eb3.newsSeen', seenN);
+        if (v.site) { const st = LS.get('eb3.siteState', {}), now = v.site.ok ? 'up' : 'down'; if (st[key] === 'up' && now === 'down') addNote(`down:${key}:${iso(today())}`, 'amber', `${nm}: website của hãng không truy cập được – kiểm tra xem hãng còn hoạt động không.`, `${nm}: the employer website is unreachable – check whether the company is still operating.`); st[key] = now; LS.set('eb3.siteState', st); }
+      }
+    }
+    LS.set('eb3.curMap', cur);
+  } catch (e) { /* thông báo không được làm hỏng trang */ }
+}
+function renderNotify() {
+  const el = $('#notify'); if (!el) return;
+  const a = notes(), un = a.filter(n => !n.seen), icon = { red: '🔴', amber: '🟠', blue: '🔵' };
+  el.className = 'notify' + (un.length ? ' blink' : '');
+  el.innerHTML = `<div class="notify-h"><span class="bell">🔔</span><b>${_('Tin mới về hồ sơ', 'Case updates')}</b>${un.length ? `<span class="badge b-red">${un.length} ${_('mới', 'new')}</span>` : `<span class="hint">${_('Chưa có tin mới', 'Nothing new')}</span>`}${un.length ? `<button class="btn btn-xs" id="ntSeen" style="margin-left:auto">${_('Đã xem tất cả', 'Mark all as read')}</button>` : (a.length ? `<button class="btn btn-xs" id="ntClr" style="margin-left:auto">${_('Xóa lịch sử', 'Clear history')}</button>` : '')}</div>
+   ${a.slice(0, un.length ? 8 : 3).map(n => `<div class="notify-i ${n.seen ? 'old' : ''}">${icon[n.lvl] || '🔵'} ${esc(LANG === 'vi' ? n.vi : n.en)} <span class="hint">${esc(dt(new Date(n.ts)))}</span></div>`).join('')}
+   <div class="hint" style="margin-top:4px">${_('Tự kiểm tra mỗi lần mở trang: Visa Bulletin thay đổi, PD đến hạn, tin tiêu cực / website của hãng ngừng hoạt động.', 'Checked on every visit: Visa Bulletin changes, PD becoming current, negative news / employer website down.')}</div>`;
+  const b = $('#ntSeen'); if (b) b.onclick = () => { LS.set('eb3.notes', notes().map(n => ({ ...n, seen: true }))); renderNotify(); };
+  const c = $('#ntClr'); if (c) c.onclick = () => { LS.set('eb3.notes', []); renderNotify(); };
+}
 function viewCases() {
   const list = cases(), S = DATA.steps;
+  detectNotes();
   $('#main').innerHTML = `
+  <div id="notify"></div>
   <div class="card"><div class="card-t">${_('Thêm hồ sơ theo dõi', 'Add a case to track')}</div>
    <form id="addF" class="form">
     <div><label class="lbl">${_('Tên đương đơn', 'Applicant name')} *</label><input class="inp" name="label" placeholder="${_('vd: Trần Viết Khoa', 'e.g. Tran Viet Khoa')}" maxlength="60" required></div>
@@ -364,7 +404,7 @@ function viewCases() {
     c.push({ label: f.label, caseNo: f.caseNo, pd: f.pd || '', attorney: f.attorney || '', employer: f.employer || '', employerUrl: normUrl(f.employerUrl), steps, added: iso(new Date()) });
     saveCases(c); viewCases(); toast(_('Đã thêm hồ sơ', 'Case added'));
   };
-  hydrateEmployers();
+  renderNotify(); hydrateEmployers();
   $('#list').onclick = e => {
     const b = e.target.closest('[data-act]'); if (!b) return; const i = +b.closest('[data-i]').dataset.i, c = cases()[i];
     if (b.dataset.act === 'del' && confirm(_('Xóa hồ sơ ', 'Delete case ') + cTitle(c) + '?')) { const a = cases(); a.splice(i, 1); saveCases(a); viewCases(); }

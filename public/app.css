@@ -101,3 +101,9 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .cz:hover{background:var(--acc-bg);color:var(--tx1)}.czt{cursor:pointer}
 .card.collapsed>:not(.card-t),.emp.collapsed>:not(.card-t){display:none}
 .card.collapsed>.card-t,.emp.collapsed>.card-t{margin-bottom:0}
+.notify{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:14px;background:var(--card)}
+.notify-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.notify-i{font-size:13px;padding:3px 0;color:var(--tx1)}.notify-i.old{opacity:.6}
+.notify.blink{border-color:var(--red,#f87171);animation:ntb 1.2s ease-in-out infinite}.notify.blink .bell{display:inline-block;animation:ntr 1.2s ease-in-out infinite}
+@keyframes ntb{0%,100%{box-shadow:0 0 0 0 rgba(248,113,113,0)}50%{box-shadow:0 0 0 4px rgba(248,113,113,.35);background:rgba(248,113,113,.07)}}
+@keyframes ntr{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
+@media (prefers-reduced-motion:reduce){.notify.blink,.notify.blink .bell{animation:none}}
