@@ -68,20 +68,21 @@ async function updateEmployers() {
   for (const u of chosen) {
     log('tải', u);
     let rows;
-    try { const wb = XLSX.read(await get(u, true), { type: 'buffer', dense: true }); rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' }); }
+    try { const buf = await get(u, true); const wb = XLSX.read(buf, { type: 'buffer', dense: true }); rows = []; for (const sn of wb.SheetNames) { const rr = XLSX.utils.sheet_to_json(wb.Sheets[sn], { defval: '' }); if (rr.length > rows.length) rows = rr; } log('  file', fyOf(u), 'bytes', buf.length, 'sheets', wb.SheetNames.join(','), 'rows', rows.length); }
     catch (e) { log('bỏ qua file', u, e.message); continue; }
-    if (!rows.length) continue;
+    if (!rows.length) { log('  file rỗng', u); continue; }
     const keys = Object.keys(rows[0]);
     const find = (...res) => keys.find(k => res.some(r => r.test(k)));
-    const cName = find(/^EMPLOYER_NAME$/i, /EMP.*BUSINESS.*NAME/i, /EMPLOYER.*NAME/i);
+    const cName = find(/^EMPLOYER_NAME$/i, /EMP.*BUSINESS.*NAME/i, /EMPLOYER.*NAME/i, /^EMPLOYER$/i, /BUSINESS_NAME/i);
     const cStat = find(/^CASE_STATUS$/i);
-    const cEdu = find(/JOB_INFO_EDUCATION$/i, /EDUCATION_LEVEL/i);
+    const cEdu = find(/JOB_INFO_EDUCATION$/i, /EDUCATION_LEVEL/i, /MIN.*EDUCATION/i, /EDUCATION/i);
     const cExp = find(/EXPERIENCE_NUM_MONTHS/i, /EXP.*MONTHS/i);
-    const cCtry = find(/COUNTRY_OF_CITIZENSHIP/i, /CITIZENSHIP/i);
+    const cCtry = find(/COUNTRY_OF_CITIZENSHIP/i, /CITIZENSHIP/i, /BIRTH.*COUNTRY/i, /COUNTRY.*BIRTH/i, /WORKER.*COUNTRY/i);
     const cDec = find(/DECISION_DATE/i);
     const cState = find(/JOB_INFO_WORK_STATE/i, /WORKSITE.*STATE/i, /WORK.*STATE/i);
     const cSoc = find(/PW_SOC_TITLE/i, /SOC_TITLE/i, /JOB_INFO_JOB_TITLE/i);
-    if (!cName || !cStat || !cCtry) { log('không nhận ra cột', keys.slice(0, 8)); continue; }
+    if (!cName || !cStat || !cCtry) { log('không nhận ra cột (name/status/country =', cName, cStat, cCtry, ') — cột:', keys.join(' | ')); continue; }
+    log('  cột dùng:', cName, cStat, cCtry, cEdu || '(không có cột học vấn → không lọc)', cExp || '(không có cột kinh nghiệm)');
     fyMax = Math.max(fyMax, fyOf(u));
     for (const r of rows) {
       if (!/^certified/i.test(String(r[cStat]))) continue;

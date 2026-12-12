@@ -178,7 +178,7 @@ async function empStats(name) {
   const hit = EMPIDX.list.filter(e => nrm(e.n) === k);
   const near = hit.length ? [] : EMPIDX.list.filter(e => nrm(e.n).includes(k) || (k.length > 8 && k.includes(nrm(e.n)))).slice(0, 3);
   const sum = (list, f) => list.reduce((a, e) => a + Object.entries(e[f]).reduce((x, [, v]) => x + v, 0), 0);
-  const byFy = f => (EMPIDX.fys || []).slice().sort().map(y => [y, hit.reduce((a, e) => a + (e[f][y] || 0), 0)]);
+  const byFy = f => [...new Set(EMPIDX.fys || [])].sort().map(y => [y, hit.reduce((a, e) => a + (e[f][y] || 0), 0)]);
   return { fys: EMPIDX.fys, hit: hit.length, near: near.map(e => e.n), t: sum(hit, 't'), v: sum(hit, 'v'), tFy: byFy('t'), vFy: byFy('v'), gen: EMPIDX.generated };
 }
 function empBlock(c) {
