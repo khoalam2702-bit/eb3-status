@@ -83,6 +83,11 @@ async function updateEmployers() {
     const cDec = find(/DECISION_DATE/i);
     const cState = find(/JOB_INFO_WORK_STATE/i, /WORKSITE.*STATE/i, /WORK.*STATE/i);
     const cSoc = find(/PW_SOC_TITLE/i, /SOC_TITLE/i, /JOB_INFO_JOB_TITLE/i);
+    if (cName && cStat && !cCtry) {   // mẫu mới (FY2025+): không có cột quốc tịch/học vấn → chỉ đếm hoạt động của hãng (mọi loại hồ sơ)
+      let n = 0; const fyk = String(fyOf(u));
+      for (const r of rows) { if (!/^certified/i.test(String(r[cStat]))) continue; const nm = String(r[cName]).trim().toUpperCase().replace(/[.,]+$/, '').replace(/\s+/g, ' '); if (!nm) continue; const ie = idxEmp.get(nm) || { n: nm, t: {}, v: {} }; (ie.a = ie.a || {})[fyk] = (ie.a[fyk] || 0) + 1; idxEmp.set(nm, ie); n++; }
+      log('  mẫu mới (không có quốc tịch):', n, 'PERM certified, chỉ dùng cho chỉ mục hoạt động của hãng'); continue;
+    }
     if (!cName || !cStat || !cCtry) { log('không nhận ra cột (name/status/country =', cName, cStat, cCtry, ') — cột:', keys.join(' | ')); continue; }
     log('  cột dùng:', cName, cStat, cCtry, cEdu || '(không có cột học vấn → không lọc)', cExp || '(không có cột kinh nghiệm)');
     fyMax = Math.max(fyMax, fyOf(u));
