@@ -2,7 +2,11 @@ name: Daily data update
 on:
   schedule:
     - cron: '0 22 * * *'   # 22:00 UTC = 05:00 giờ Việt Nam mỗi ngày
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      perm:
+        description: 'Chạy cả báo cáo PERM (nặng)'
+        default: '1'
 permissions:
   contents: write
 concurrency: daily-update
@@ -16,6 +20,8 @@ jobs:
         with: { node-version: 22 }
       - run: npm install --no-audit --no-fund
       - run: node scripts/update.mjs
+        env:
+          PERM: ${{ github.event.inputs.perm }}
       - name: Commit nếu có thay đổi
         run: |
           git config user.name "eb3-status-bot"

@@ -102,5 +102,7 @@ async function updateEmployers() {
   log('Báo cáo VN:', by.size, 'hãng,', total, 'PERM certified (unskilled, quốc tịch VN)');
 }
 
-const steps = [['visa-bulletin', updateBulletin], ['pages', updatePages], ['employers', updateEmployers]];
+// PERM Disclosure rất nặng và DOL công bố theo quý → chỉ chạy thứ Hai (hoặc khi PERM=1 / chưa có dữ liệu)
+const permDue = process.env.PERM === '1' || new Date().getUTCDay() === 1 || rd('employers.json', {}).status !== 'ok';
+const steps = [['visa-bulletin', updateBulletin], ['pages', updatePages], ...(permDue ? [['employers', updateEmployers]] : [])];
 for (const [n, f] of steps) { try { await f(); } catch (e) { log(n, 'THẤT BẠI:', e.message); } }

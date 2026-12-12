@@ -224,7 +224,7 @@ function lineChart(points) {
 }
 
 /* ---------- Các màn hình ---------- */
-const seedWarn = () => (DATA.history?.points || []).some(p => p.seed) ? `<div class="warn">⚠ ${_('Một số điểm dữ liệu là <b>số ước tính tạm</b> (chấm vàng), dùng để lấp chỗ trống khi chưa lấy được Visa Bulletin thật. Website tự thay bằng số thật từ travel.state.gov (làm mới mỗi 5 phút và chạy bổ sung lịch sử hằng ngày). Không dùng số này để ra quyết định.', 'Some data points are <b>temporary estimates</b> (yellow dots) that fill the gaps until real Visa Bulletin data is fetched. The site replaces them automatically with real figures from travel.state.gov (refreshed every 5 minutes, with a daily job back-filling history). Do not rely on them for decisions.')}</div>` : '';
+const seedWarn = () => (DATA.history?.points || []).some(p => p.seed) ? `<div class="warn">⚠ ${_('Một số điểm dữ liệu là <b>số ước tính tạm</b> (chấm vàng), dùng để lấp chỗ trống khi chưa lấy được Visa Bulletin thật. Website tự thay bằng số thật từ travel.state.gov (tự làm mới theo lịch và nạp bổ sung lịch sử hằng ngày). Không dùng số này để ra quyết định.', 'Some data points are <b>temporary estimates</b> (yellow dots) that fill the gaps until real Visa Bulletin data is fetched. The site replaces them automatically with real figures from travel.state.gov (refreshed on a schedule, with a daily job back-filling history). Do not rely on them for decisions.')}</div>` : '';
 function srcList(keys, n) {
   const pg = DATA.pages?.sources || {};
   const out = keys.map(k => pg[k]).filter(Boolean).map(s => `<div style="margin-bottom:10px"><b><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a></b> ${s.ok ? `<span class="badge b-green">${_('cập nhật', 'updated')} ${fmt((s.fetched || '').slice(0, 10))}</span>` : `<span class="badge b-amber">${_('chưa lấy được', 'not fetched yet')}</span>`}
@@ -274,7 +274,7 @@ function viewHome() {
    <div class="kpi" style="--g:var(--blue)"><div class="l">EB3-OW Final Action</div><div class="v">${fmt(cur.fad)}</div><div class="s">Bulletin ${cur.bulletin || '—'}${cur.seed ? _(' · ước tính', ' · estimate') : ''}</div></div>
    <div class="kpi" style="--g:var(--green)"><div class="l">${_('Tốc độ tiến 5 năm', '5-year pace')}</div><div class="v">${pr(s.med)} ${_('ngày/tháng', 'days/mo')}</div><div class="s">${_('Trung vị mỗi tháng lịch', 'Median per calendar month')}</div></div>
    <div class="kpi" style="--g:var(--amber)"><div class="l">${_('Hồ sơ theo dõi', 'Tracked cases')}</div><div class="v">${cs.length}</div><div class="s">${soon ? `${_('Phỏng vấn gần nhất', 'Earliest interview')}: ${esc(cTitle(soon.c))} → ${fmtM(soon.r.md)}` : _('Chưa có hồ sơ', 'No cases yet')}</div></div>
-   <div class="kpi" style="--g:var(--violet)"><div class="l">${_('Cập nhật dữ liệu', 'Data updated')}</div><div class="v" style="font-size:16px">${vb?.generated ? fmt(vb.generated.slice(0, 10)) : _('Chưa chạy', 'Not run yet')}</div><div class="s">${_('Tự làm mới mỗi 5 phút', 'Auto-refresh every 5 minutes')}</div></div>
+   <div class="kpi" style="--g:var(--violet)"><div class="l">${_('Cập nhật dữ liệu', 'Data updated')}</div><div class="v" style="font-size:16px">${vb?.generated ? fmt(vb.generated.slice(0, 10)) : _('Chưa chạy', 'Not run yet')}</div><div class="s">${_('Tự làm mới theo lịch', 'Auto-refresh by schedule')}</div></div>
   </div>
   ${chartAB()}
   <div class="grid g2">
@@ -364,36 +364,52 @@ function viewGuide() {
 }
 
 
-/* ---------- Làm mới trực tiếp mỗi 5 phút ---------- */
-const LIVE_MS = 5 * 60 * 1000;
-let liveAt = null, lastTry = 0;
-async function liveRefresh() {
-  lastTry = Date.now();
+/* ---------- Làm mới trực tiếp theo lịch từng nhóm ---------- */
+const LIVE = {};   // g -> { at: Date, ttl: giây, ok: bool }
+const LIVE_INFO = {
+  bulletin: ['Visa Bulletin (Bảng A/B)', 'Visa Bulletin (Chart A/B)', 'mỗi 15 phút trong ngày 5–20 hằng tháng (lúc bản mới thường ra), còn lại mỗi 2 giờ', 'every 15 min on days 5–20 of each month (when the new bulletin usually appears), otherwise every 2 hours'],
+  notices: ['Thông báo TLSQ TP.HCM & quy trình visa', 'HCMC consulate notices & visa process', 'mỗi 1 giờ', 'every hour'],
+  nvc: ['NVC – thời gian xử lý', 'NVC – processing times', 'mỗi 6 giờ', 'every 6 hours'],
+  dol: ['DOL / USCIS – thời gian xử lý, tra cứu hồ sơ', 'DOL / USCIS – processing times & case status', 'mỗi ngày', 'daily'],
+  perm: ['Báo cáo PERM Việt Nam & lịch sử Visa Bulletin 5 năm', 'Vietnam PERM report & 5-year Visa Bulletin history', 'GitHub Actions: lịch sử mỗi ngày 05:00 (VN), PERM mỗi thứ Hai (DOL công bố theo quý)', 'GitHub Actions: history daily at 05:00 (VN), PERM every Monday (DOL publishes quarterly)']
+};
+const dt = d => { if (!d) return '—'; if (LANG === 'vi') { const p = n => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`; } return d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+async function liveGroup(g) {
+  const st = LIVE[g] = LIVE[g] || { at: null, ttl: 300, ok: false, next: 0 };
   try {
-    const r = await fetch('/api/live', { cache: 'no-store' }); if (!r.ok) throw 0;
+    const r = await fetch('/api/live?g=' + g, { cache: 'no-store' }); if (!r.ok) throw 0;
     const j = await r.json(); const before = JSON.stringify([DATA['visa-bulletin'], DATA.pages, DATA.history]);
     if (j.visaBulletin) {
       const v = j.visaBulletin;
       DATA['visa-bulletin'] = { seed: false, generated: j.generated, bulletin: v.bulletin, url: v.url, ow: v.ow, eb3: v.eb3, fad_table: v.fad_table, dff_table: v.dff_table };
-      const pts = DATA.history.points; const i = pts.findIndex(p => p.m === v.bulletin);
-      const pt = { m: v.bulletin, fad: v.ow.fad, current: v.ow.current || undefined };
+      const pts = DATA.history.points, i = pts.findIndex(p => p.m === v.bulletin), pt = { m: v.bulletin, fad: v.ow.fad, current: v.ow.current || undefined };
       if (i >= 0) pts[i] = pt; else pts.push(pt);
       pts.sort((a, b) => a.m.localeCompare(b.m));
     }
     DATA.pages = DATA.pages || { sources: {} };
     Object.entries(j.pages || {}).forEach(([k, s]) => { DATA.pages.sources[k] = s; });
-    liveAt = new Date(j.generated);
-    const changed = before !== JSON.stringify([DATA['visa-bulletin'], DATA.pages, DATA.history]);
+    const got = g === 'bulletin' ? !!j.visaBulletin : Object.keys(j.pages || {}).length > 0;
+    Object.assign(st, { at: new Date(j.generated), ttl: j.ttl, ok: got, next: Date.now() + (got ? j.ttl : 300) * 1000 });
     renderFresh();
+    const changed = before !== JSON.stringify([DATA['visa-bulletin'], DATA.pages, DATA.history]);
     const busy = document.querySelector('#ov.on') || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '');
     if (changed && !busy) { const y = window.scrollY; route(); window.scrollTo(0, y); }
-  } catch { renderFresh(); }
+  } catch { st.next = Date.now() + 300 * 1000; renderFresh(); }
+}
+function liveTick() { Object.keys(LIVE_INFO).filter(g => g !== 'perm').forEach(g => { if (!LIVE[g] || Date.now() >= LIVE[g].next) liveGroup(g); }); }
+function liveSchedule() {
+  const rows = Object.entries(LIVE_INFO).map(([g, v]) => { const st = LIVE[g]; const isLive = g !== 'perm';
+    return `<tr><td>${esc(_(v[0], v[1]))}</td><td>${esc(_(v[2], v[3]))}</td><td>${isLive ? (st?.ok ? dt(st.at) : `<span class="badge b-amber">${_('chưa lấy được', 'not fetched')}</span>`) : (DATA.employers?.generated ? dt(new Date(DATA.employers.generated)) : '—')}</td><td>${isLive && st?.next ? dt(new Date(st.next)) : '—'}</td></tr>`; }).join('');
+  openModal(`<div class="modal-h">${_('Lịch quét dữ liệu', 'Data refresh schedule')}<button class="btn btn-xs" id="mx">✕</button></div><div class="modal-b"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>${_('Dữ liệu', 'Data')}</th><th>${_('Chu kỳ', 'Frequency')}</th><th>${_('Lần cập nhật gần nhất', 'Last update')}</th><th>${_('Lần quét kế tiếp', 'Next check')}</th></tr></thead><tbody>${rows}</tbody></table></div><p class="hint">${_('Trang tự quét theo lịch này khi đang mở; nhiều người dùng chung một lần quét (cache) nên không gọi dồn vào các trang chính phủ.', 'The page checks on this schedule while open; users share one cached fetch, so government sites are not hit repeatedly.')}</p></div>`);
+  $('#mx').onclick = closeModal;
 }
 function renderFresh() {
   const el = $('#fresh'); if (!el) return; el.style.display = '';
-  if (liveAt) { el.textContent = _('Trực tiếp · ', 'Live · ') + liveAt.toLocaleTimeString(LANG === 'vi' ? 'vi-VN' : 'en-US', { hour: '2-digit', minute: '2-digit' }); el.className = 'badge b-green'; el.title = _('Tự làm mới mỗi 5 phút từ các trang chính thức', 'Auto-refreshes every 5 minutes from the official sites'); }
-  else if (cases().some(c => c.caseNo)) { el.style.display = 'none'; return; }   // đã nhập Case number thật → bỏ nhãn dữ liệu tạm
-  else { const g = DATA.pages?.generated || DATA['visa-bulletin']?.generated; el.textContent = g ? _('Dữ liệu: ', 'Data: ') + fmt(g.slice(0, 10)) : _('Chưa có dữ liệu thật', 'No live data yet'); el.className = 'badge b-gray'; el.title = _('Đang thử kết nối nguồn chính thức…', 'Trying to reach the official sources…'); }
+  const ok = Object.values(LIVE).filter(s => s.ok && s.at); const last = ok.length ? new Date(Math.max(...ok.map(s => +s.at))) : null;
+  el.style.cursor = 'pointer'; el.setAttribute('role', 'button'); el.tabIndex = 0;
+  if (last) { el.textContent = _('● Trực tiếp · ', '● Live · ') + dt(last); el.className = 'badge b-green'; el.title = _('Bấm để xem lịch quét từng loại dữ liệu', 'Click to see the refresh schedule per data type'); }
+  else if (cases().some(c => c.caseNo)) { el.style.display = 'none'; }
+  else { const g = DATA.pages?.generated || DATA['visa-bulletin']?.generated; el.textContent = g ? _('Dữ liệu: ', 'Data: ') + fmt(g.slice(0, 10)) : _('Chưa có dữ liệu thật', 'No live data yet'); el.className = 'badge b-gray'; el.title = _('Bấm để xem lịch quét', 'Click to see the refresh schedule'); }
 }
 
 /* ---------- Khung ---------- */
@@ -428,6 +444,7 @@ function setLang(l) { LANG = l; try { localStorage.setItem('eb3.lang', l); } cat
   if (/iphone|ipad/i.test(navigator.userAgent) && !navigator.standalone && !store.get('iosHint', false)) { store.set('iosHint', true); toast(_('iPhone: bấm nút Chia sẻ → “Thêm vào Màn hình chính” để cài app', 'iPhone: tap Share → “Add to Home Screen” to install the app')); }
   await load();
   window.addEventListener('hashchange', route); route();
-  liveRefresh(); setInterval(liveRefresh, LIVE_MS);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastTry > LIVE_MS) liveRefresh(); });
+  liveTick(); setInterval(liveTick, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) liveTick(); });
+  $('#fresh').onclick = liveSchedule; $('#fresh').onkeydown = e => { if (e.key === 'Enter') liveSchedule(); };
 })();
