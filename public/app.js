@@ -416,7 +416,8 @@ const LIVE_INFO = {
   dol: ['DOL / USCIS – thời gian xử lý, tra cứu hồ sơ', 'DOL / USCIS – processing times & case status', 'mỗi ngày', 'daily'],
   perm: ['Báo cáo PERM Việt Nam & lịch sử Visa Bulletin 5 năm', 'Vietnam PERM report & 5-year Visa Bulletin history', 'GitHub Actions: lịch sử mỗi ngày 05:00 (VN), PERM mỗi thứ Hai (DOL công bố theo quý)', 'GitHub Actions: history daily at 05:00 (VN), PERM every Monday (DOL publishes quarterly)']
 };
-const dt = d => { if (!d) return '—'; if (LANG === 'vi') { const p = n => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`; } return d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+const tzName = d => { const o = -d.getTimezoneOffset(), a = Math.abs(o); return 'GMT' + (o >= 0 ? '+' : '-') + Math.floor(a / 60) + (a % 60 ? ':' + String(a % 60).padStart(2, '0') : ''); };
+const dt = d => { if (!d) return '—'; if (LANG === 'vi') { const p = n => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())} (${tzName(d)})`; } return d.toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' (' + tzName(d) + ')'; };
 async function liveGroup(g) {
   const st = LIVE[g] = LIVE[g] || { at: null, ttl: 300, ok: false, next: 0 };
   try {
