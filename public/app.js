@@ -58,7 +58,7 @@ function forecastPD(pdStr) {
 
 /* ---------- Hồ sơ ---------- */
 const cases = () => store.get('cases', []);
-const saveCases = c => store.set('cases', c);
+const saveCases = c => { store.set('cases', c); if (typeof renderFresh === 'function') renderFresh(); };
 const cTitle = c => c.label || c.caseNo || '—';
 function stepState(c) {
   const S = DATA.steps; const done = S.map(s => c.steps?.[s.id]);
@@ -278,7 +278,7 @@ function viewHome() {
   </div>
   ${chartAB()}
   <div class="grid g2">
-   <div class="card"><div class="card-t">${_('Final Action Date – EB3 Other Workers (5 năm)', 'Final Action Date – EB3 Other Workers (5 years)')}</div>${lineChart(DATA.history?.points || [])}<p class="hint">${_('Chấm vàng = ước tính khởi tạo; chấm xanh = số liệu thật từ Visa Bulletin. Việt Nam thuộc “All Chargeability Areas”.', 'Yellow = initial estimate; blue = real Visa Bulletin data. Vietnam falls under “All Chargeability Areas”.')}</p></div>
+   <div class="card"><div class="card-t">${_('Final Action Date – EB3 Other Workers (5 năm)', 'Final Action Date – EB3 Other Workers (5 years)')}</div>${lineChart(DATA.history?.points || [])}<p class="hint">${_('Chấm vàng = ước tính tạm; chấm xanh = số liệu thật từ Visa Bulletin. Việt Nam thuộc “All Chargeability Areas”.', 'Yellow = temporary estimate; blue = real Visa Bulletin data. Vietnam falls under “All Chargeability Areas”.')}</p></div>
    <div class="card"><div class="card-t">${_('Thông báo mới từ nguồn chính thức', 'Latest from official sources')}</div>${srcList(['nvc_timeframes', 'hcmc', 'hcmc_home', 'dol_times'], 4)}</div>
   </div>
   ${glossCard('main')}`;
@@ -390,8 +390,9 @@ async function liveRefresh() {
   } catch { renderFresh(); }
 }
 function renderFresh() {
-  const el = $('#fresh'); if (!el) return;
+  const el = $('#fresh'); if (!el) return; el.style.display = '';
   if (liveAt) { el.textContent = _('Trực tiếp · ', 'Live · ') + liveAt.toLocaleTimeString(LANG === 'vi' ? 'vi-VN' : 'en-US', { hour: '2-digit', minute: '2-digit' }); el.className = 'badge b-green'; el.title = _('Tự làm mới mỗi 5 phút từ các trang chính thức', 'Auto-refreshes every 5 minutes from the official sites'); }
+  else if (cases().some(c => c.caseNo)) { el.style.display = 'none'; return; }   // đã nhập Case number thật → bỏ nhãn dữ liệu tạm
   else { const g = DATA.pages?.generated || DATA['visa-bulletin']?.generated; el.textContent = g ? _('Dữ liệu: ', 'Data: ') + fmt(g.slice(0, 10)) : _('Chưa có dữ liệu thật', 'No live data yet'); el.className = 'badge b-gray'; el.title = _('Đang thử kết nối nguồn chính thức…', 'Trying to reach the official sources…'); }
 }
 
