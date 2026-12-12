@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-12T03:40:56.369Z",
+ "generated": "2026-12-12T03:45:59.916Z",
  "status": "ok",
  "fy": 2024,
  "files": [
@@ -10,8 +10,8 @@
   "https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/PERM_Disclosure_Data_FY2023_Q4.xlsx"
  ],
  "vn": {
-  "total": 6761,
-  "employers": 739,
+  "total": 6167,
+  "employers": 380,
   "top": [
    {
     "name": "WAYNE FARMS LLC",
@@ -52,10 +52,6 @@
    {
     "name": "CASE FARMS PROCESSING INC",
     "certified": 74
-   },
-   {
-    "name": "GOOGLE LLC",
-    "certified": 60
    },
    {
     "name": "RELY WORKFORCE GROUP LLC",
@@ -146,16 +142,8 @@
     "certified": 27
    },
    {
-    "name": "MICROSOFT CORPORATION",
-    "certified": 25
-   },
-   {
     "name": "MADDOX INDUSTRIES",
     "certified": 25
-   },
-   {
-    "name": "AMAZON.COM SERVICES LLC",
-    "certified": 24
    },
    {
     "name": "LA COSECHA FOOD SERVICES INC",
@@ -212,52 +200,64 @@
    {
     "name": "EES SILVER LLC DBA HOMEWATCH CAREGIVERS",
     "certified": 15
+   },
+   {
+    "name": "HYDRO EXTRUSION USA, LLC",
+    "certified": 14
+   },
+   {
+    "name": "MITRA QSR KNE, LLC",
+    "certified": 14
+   },
+   {
+    "name": "AA TRANSPORTATION CO.INC",
+    "certified": 14
    }
   ],
   "by_year": {
-   "2023": 3222,
-   "2024": 3539
+   "2023": 2908,
+   "2024": 3259
   },
   "by_state": [
    {
     "name": "GEORGIA",
-    "n": 2890
+    "n": 2879
    },
    {
     "name": "NORTH CAROLINA",
-    "n": 714
-   },
-   {
-    "name": "CALIFORNIA",
-    "n": 333
+    "n": 709
    },
    {
     "name": "ALABAMA",
-    "n": 322
+    "n": 320
    },
    {
     "name": "OREGON",
-    "n": 299
+    "n": 285
    },
    {
     "name": "WISCONSIN",
-    "n": 251
+    "n": 246
    },
    {
     "name": "TEXAS",
-    "n": 215
+    "n": 166
+   },
+   {
+    "name": "CALIFORNIA",
+    "n": 162
    },
    {
     "name": "ARKANSAS",
-    "n": 158
+    "n": 155
    },
    {
     "name": "OHIO",
-    "n": 143
+    "n": 138
    },
    {
     "name": "INDIANA",
-    "n": 129
+    "n": 126
    }
   ],
   "by_job": [
@@ -294,12 +294,12 @@
     "n": 118
    },
    {
-    "name": "Software Developers, Applications",
+    "name": "Food Preparation Workers",
     "n": 112
    },
    {
-    "name": "Food Preparation Workers",
-    "n": 112
+    "name": "Cooks, Restaurant",
+    "n": 98
    }
   ]
  }
