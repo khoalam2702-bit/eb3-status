@@ -103,6 +103,8 @@ const SOURCES = {
     line: /(immigrant|định cư|phỏng vấn|interview)/i, link: /(immigrant|dinh-cu|interview|phong-van|iv-)/i },
   dol_times: { label: 'DOL OFLC – thời gian xử lý PERM/PWD', url: 'https://flag.dol.gov/processingtimes',
     line: /(analyst|priority date|prevailing|PERM|months|weeks|days|reconsider|audit)/i, link: /(processing|perm|pwd)/i },
+  dol_case: { label: 'DOL FLAG – tra cứu tình trạng hồ sơ (PWD/PERM)', url: 'https://flag.dol.gov/case-status-search',
+    line: /(case|status|PERM|PWD|search)/i, link: /(case-status|perm|pwd)/i },
   uscis_times: { label: 'USCIS – thời gian xử lý I-140', url: 'https://egov.uscis.gov/processing-times/',
     line: /(I-140|months|weeks|days|premium)/i, link: /(I-140|processing)/i },
   uscis_i140: { label: 'USCIS – I-140 (trang chính thức)', url: 'https://www.uscis.gov/i-140',
@@ -136,7 +138,7 @@ async function updatePages() {
   wr('pages.json', out);
 }
 
-// ---------- 3. DOL PERM disclosure -> thống kê theo hãng ----------
+// ---------- 3. DOL PERM disclosure -> báo cáo riêng cho người lao động Việt Nam ----------
 async function updateEmployers() {
   let XLSX;
   try { XLSX = (await import('xlsx')).default; } catch { log('thiếu gói xlsx, bỏ qua'); return; }
@@ -145,14 +147,16 @@ async function updateEmployers() {
   const links = [...new Set([...html.matchAll(/href="([^"]*PERM[^"]*Disclosure[^"]*\.xlsx)"/gi)].map(m => new URL(decode(m[1]), idx).href))];
   const fyOf = u => +(u.match(/FY(\d{4})/i)?.[1] || 0);
   links.sort((a, b) => fyOf(b) - fyOf(a));
-  const chosen = links.slice(0, 3);
+  const chosen = links.slice(0, 5);   // ~5 năm gần nhất
   if (!chosen.length) throw new Error('không thấy file PERM Disclosure');
-  const by = new Map(), byYear = {};
+  const by = new Map(), byYear = {}, byState = {}, byJob = {};
   let total = 0, fyMax = 0;
+  const inc = (o, k) => { if (k) o[k] = (o[k] || 0) + 1; };
   for (const u of chosen) {
     log('tải', u);
-    const wb = XLSX.read(await get(u, true), { type: 'buffer', dense: true });
-    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+    let rows;
+    try { const wb = XLSX.read(await get(u, true), { type: 'buffer', dense: true }); rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' }); }
+    catch (e) { log('bỏ qua file', u, e.message); continue; }
     if (!rows.length) continue;
     const keys = Object.keys(rows[0]);
     const find = (...res) => keys.find(k => res.some(r => r.test(k)));
@@ -162,26 +166,28 @@ async function updateEmployers() {
     const cExp = find(/EXPERIENCE_NUM_MONTHS/i, /EXP.*MONTHS/i);
     const cCtry = find(/COUNTRY_OF_CITIZENSHIP/i, /CITIZENSHIP/i);
     const cDec = find(/DECISION_DATE/i);
-    if (!cName || !cStat) { log('không nhận ra cột', Object.keys(rows[0]).slice(0, 8)); continue; }
+    const cState = find(/JOB_INFO_WORK_STATE/i, /WORKSITE.*STATE/i, /WORK.*STATE/i);
+    const cSoc = find(/PW_SOC_TITLE/i, /SOC_TITLE/i, /JOB_INFO_JOB_TITLE/i);
+    if (!cName || !cStat || !cCtry) { log('không nhận ra cột', keys.slice(0, 8)); continue; }
     fyMax = Math.max(fyMax, fyOf(u));
     for (const r of rows) {
       if (!/^certified/i.test(String(r[cStat]))) continue;
+      if (!/viet\s?nam/i.test(String(r[cCtry]))) continue;          // chỉ người lao động quốc tịch Việt Nam
       const edu = String(cEdu ? r[cEdu] : '').toLowerCase();
       const exp = cExp ? Number(r[cExp]) || 0 : 0;
-      const unskilled = (!edu || /none|high school|^other$/.test(edu)) && exp <= 24;   // gần đúng EB3-OW
-      if (!unskilled) continue;
+      if (!((!edu || /none|high school|^other$/.test(edu)) && exp <= 24)) continue;   // gần đúng EB3-OW
       const name = String(r[cName]).trim().toUpperCase().replace(/[.,]+$/, '').replace(/\s+/g, ' ');
       if (!name) continue;
-      const vn = /viet\s?nam/i.test(String(cCtry ? r[cCtry] : ''));
-      const e = by.get(name) || { name, certified: 0, vietnam: 0 };
-      e.certified++; if (vn) e.vietnam++; by.set(name, e); total++;
-      const dy = String(cDec ? r[cDec] : '').match(/(20\d{2})/)?.[1] || String(fyOf(u));
-      byYear[dy] = (byYear[dy] || 0) + 1;
+      const e = by.get(name) || { name, certified: 0 }; e.certified++; by.set(name, e); total++;
+      inc(byYear, String(cDec ? r[cDec] : '').match(/(20\d{2})/)?.[1] || String(fyOf(u)));
+      inc(byState, String(cState ? r[cState] : '').trim().toUpperCase());
+      inc(byJob, String(cSoc ? r[cSoc] : '').trim());
     }
   }
-  const top = [...by.values()].sort((a, b) => b.certified - a.certified).slice(0, 50);
-  wr('employers.json', { generated: new Date().toISOString(), status: 'ok', fy: fyMax, files: chosen, total_rows: total, employers: by.size, top, by_year: byYear });
-  log('Employers: ', by.size, 'hãng,', total, 'PERM certified (gần đúng unskilled)');
+  const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([name, n]) => ({ name, n }));
+  wr('employers.json', { generated: new Date().toISOString(), status: total ? 'ok' : 'empty', fy: fyMax, files: chosen,
+    vn: { total, employers: by.size, top: [...by.values()].sort((a, b) => b.certified - a.certified).slice(0, 50), by_year: byYear, by_state: top(byState), by_job: top(byJob) } });
+  log('Báo cáo VN:', by.size, 'hãng,', total, 'PERM certified (unskilled, quốc tịch VN)');
 }
 
 const steps = [['visa-bulletin', updateBulletin], ['pages', updatePages], ['employers', updateEmployers]];

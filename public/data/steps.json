@@ -1,19 +1,160 @@
 {
-  "_note": "Thời lượng (ngày) tính từ khi hoàn thành bước trước. Đây là ước lượng tham khảo từ kinh nghiệm thực tế, KHÔNG phải số liệu chính thức; người dùng có thể sửa tại đây.",
-  "steps": [
-    {"id":"pwd","phase":"DOL","name":"Xác định mức lương hiện hành (PWD, ETA-9141)","who":"Chủ lao động / DOL","p25":150,"med":180,"p75":240},
-    {"id":"recruit","phase":"DOL","name":"Chủ lao động tuyển dụng theo quy định PERM","who":"Chủ lao động","p25":60,"med":75,"p75":120},
-    {"id":"perm_filed","phase":"DOL","name":"Nộp PERM (ETA-9089) – mốc Priority Date","who":"Chủ lao động","p25":10,"med":20,"p75":45},
-    {"id":"perm_cert","phase":"DOL","name":"DOL chứng nhận PERM","who":"DOL","p25":330,"med":450,"p75":540},
-    {"id":"i140_filed","phase":"USCIS","name":"Nộp I-140 lên USCIS","who":"Chủ lao động","p25":14,"med":30,"p75":120},
-    {"id":"i140_appr","phase":"USCIS","name":"USCIS chấp thuận I-140","who":"USCIS","p25":150,"med":240,"p75":420},
-    {"id":"nvc_case","phase":"NVC","name":"Chuyển NVC – tạo Case number & Invoice ID","who":"NVC","p25":30,"med":60,"p75":120},
-    {"id":"nvc_fee_ds260","phase":"NVC","name":"Đóng phí NVC và nộp DS-260","who":"Người nộp đơn","p25":7,"med":30,"p75":90},
-    {"id":"nvc_dq","phase":"NVC","name":"Hồ sơ đầy đủ – Documentarily Qualified (DQ)","who":"NVC","p25":45,"med":75,"p75":150},
-    {"id":"pd_current","phase":"NVC","name":"Priority Date đến hạn (Final Action Date) & NVC xếp lịch phỏng vấn","who":"Visa Bulletin / NVC","p25":30,"med":60,"p75":120,"special":"forecast"},
-    {"id":"medical","phase":"HCMC","name":"Khám sức khỏe (panel physician) & chuẩn bị tài liệu gốc","who":"Người nộp đơn","p25":14,"med":21,"p75":45},
-    {"id":"interview","phase":"HCMC","name":"Phỏng vấn tại Tổng Lãnh sự quán Mỹ TP.HCM","who":"Lãnh sự","p25":14,"med":30,"p75":45},
-    {"id":"issued","phase":"HCMC","name":"Visa được cấp (Issued) & nhận hộ chiếu","who":"Lãnh sự","p25":7,"med":14,"p75":60},
-    {"id":"entry","phase":"US","name":"Đóng USCIS Immigrant Fee, nhập cảnh Mỹ, nhận thẻ xanh","who":"Người nộp đơn / USCIS","p25":30,"med":75,"p75":180}
-  ]
+ "_note": "Thời lượng (ngày) tính từ khi hoàn thành bước trước. Đây là ước lượng tham khảo từ kinh nghiệm thực tế, KHÔNG phải số liệu chính thức; người dùng có thể sửa tại đây.",
+ "steps": [
+  {
+   "id": "pwd",
+   "phase": "DOL",
+   "name": "Xác định mức lương hiện hành (PWD, ETA-9141)",
+   "who": "Chủ lao động / DOL",
+   "p25": 150,
+   "med": 180,
+   "p75": 240,
+   "name_en": "Prevailing wage determination (PWD, ETA-9141)",
+   "who_en": "Employer / DOL"
+  },
+  {
+   "id": "recruit",
+   "phase": "DOL",
+   "name": "Chủ lao động tuyển dụng theo quy định PERM",
+   "who": "Chủ lao động",
+   "p25": 60,
+   "med": 75,
+   "p75": 120,
+   "name_en": "Employer recruitment under PERM rules",
+   "who_en": "Employer"
+  },
+  {
+   "id": "perm_filed",
+   "phase": "DOL",
+   "name": "Nộp PERM (ETA-9089) – mốc Priority Date",
+   "who": "Chủ lao động",
+   "p25": 10,
+   "med": 20,
+   "p75": 45,
+   "name_en": "PERM filed (ETA-9089) – sets the Priority Date",
+   "who_en": "Employer"
+  },
+  {
+   "id": "perm_cert",
+   "phase": "DOL",
+   "name": "DOL chứng nhận PERM",
+   "who": "DOL",
+   "p25": 330,
+   "med": 450,
+   "p75": 540,
+   "name_en": "DOL certifies the PERM",
+   "who_en": "DOL"
+  },
+  {
+   "id": "i140_filed",
+   "phase": "USCIS",
+   "name": "Nộp I-140 lên USCIS",
+   "who": "Chủ lao động",
+   "p25": 14,
+   "med": 30,
+   "p75": 120,
+   "name_en": "I-140 filed with USCIS",
+   "who_en": "Employer"
+  },
+  {
+   "id": "i140_appr",
+   "phase": "USCIS",
+   "name": "USCIS chấp thuận I-140",
+   "who": "USCIS",
+   "p25": 150,
+   "med": 240,
+   "p75": 420,
+   "name_en": "USCIS approves the I-140",
+   "who_en": "USCIS"
+  },
+  {
+   "id": "nvc_case",
+   "phase": "NVC",
+   "name": "Chuyển NVC – tạo Case number",
+   "who": "NVC",
+   "p25": 30,
+   "med": 60,
+   "p75": 120,
+   "name_en": "Case sent to NVC – Case number created",
+   "who_en": "NVC"
+  },
+  {
+   "id": "nvc_fee_ds260",
+   "phase": "NVC",
+   "name": "Đóng phí NVC và nộp DS-260",
+   "who": "Người nộp đơn",
+   "p25": 7,
+   "med": 30,
+   "p75": 90,
+   "name_en": "NVC fees paid and DS-260 submitted",
+   "who_en": "Applicant"
+  },
+  {
+   "id": "nvc_dq",
+   "phase": "NVC",
+   "name": "Hồ sơ đầy đủ – Documentarily Qualified (DQ)",
+   "who": "NVC",
+   "p25": 45,
+   "med": 75,
+   "p75": 150,
+   "name_en": "Documentarily Qualified (DQ)",
+   "who_en": "NVC"
+  },
+  {
+   "id": "pd_current",
+   "phase": "NVC",
+   "name": "Priority Date đến hạn (Final Action Date) & NVC xếp lịch phỏng vấn",
+   "who": "Visa Bulletin / NVC",
+   "p25": 30,
+   "med": 60,
+   "p75": 120,
+   "special": "forecast",
+   "name_en": "Priority Date current (Final Action Date) & interview scheduled",
+   "who_en": "Visa Bulletin / NVC"
+  },
+  {
+   "id": "medical",
+   "phase": "HCMC",
+   "name": "Khám sức khỏe (panel physician) & chuẩn bị tài liệu gốc",
+   "who": "Người nộp đơn",
+   "p25": 14,
+   "med": 21,
+   "p75": 45,
+   "name_en": "Medical exam (panel physician) & original documents ready",
+   "who_en": "Applicant"
+  },
+  {
+   "id": "interview",
+   "phase": "HCMC",
+   "name": "Phỏng vấn tại Tổng Lãnh sự quán Mỹ TP.HCM",
+   "who": "Lãnh sự",
+   "p25": 14,
+   "med": 30,
+   "p75": 45,
+   "name_en": "Interview at U.S. Consulate General, Ho Chi Minh City",
+   "who_en": "Consular officer"
+  },
+  {
+   "id": "issued",
+   "phase": "HCMC",
+   "name": "Visa được cấp (Issued) & nhận hộ chiếu",
+   "who": "Lãnh sự",
+   "p25": 7,
+   "med": 14,
+   "p75": 60,
+   "name_en": "Visa issued & passport returned",
+   "who_en": "Consular officer"
+  },
+  {
+   "id": "entry",
+   "phase": "US",
+   "name": "Đóng USCIS Immigrant Fee, nhập cảnh Mỹ, nhận thẻ xanh",
+   "who": "Người nộp đơn / USCIS",
+   "p25": 30,
+   "med": 75,
+   "p75": 180,
+   "name_en": "Pay USCIS immigrant fee, enter the U.S., receive green card",
+   "who_en": "Applicant / USCIS"
+  }
+ ]
 }
