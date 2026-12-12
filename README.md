@@ -12,6 +12,10 @@ Website tĩnh (Vercel) + bot cập nhật dữ liệu hằng ngày (GitHub Actio
 - **Hướng dẫn EB3**: lộ trình, điều người nộp cần theo dõi, rủi ro.
 
 ## Cách dữ liệu được cập nhật
+- **Trực tiếp, mỗi 5 phút:** trình duyệt gọi `/api/live` (Vercel Function `api/live.js`), hàm này đọc Visa Bulletin mới nhất và các trang NVC / TLSQ HCMC / DOL / USCIS; CDN cache 5 phút nên các trang gốc không bị gọi dồn. Nếu một nguồn không đọc được thì giữ dữ liệu đã có.
+- **Hằng ngày (GitHub Actions):** nạp lịch sử Visa Bulletin 5 năm và báo cáo PERM Việt Nam (file DOL quá nặng để chạy mỗi 5 phút).
+
+### Bot hằng ngày (chi tiết)
 `.github/workflows/daily-update.yml` chạy `scripts/update.mjs` lúc 05:00 (VN) → ghi `public/data/*.json` → commit → Vercel tự deploy.
 Nguồn lỗi thì giữ dữ liệu cũ. **Lần đầu**: GitHub → Actions → *Daily data update* → *Run workflow*.
 

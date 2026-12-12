@@ -224,7 +224,7 @@ function lineChart(points) {
 }
 
 /* ---------- Các màn hình ---------- */
-const seedWarn = () => (DATA.history?.points || []).some(p => p.seed) ? `<div class="warn">⚠ ${_('Một số điểm dữ liệu là <b>số ước tính khởi tạo</b> (chấm vàng) và sẽ tự được thay bằng số liệu thật từ Visa Bulletin khi tác vụ cập nhật hằng ngày chạy (GitHub Actions → “Daily data update”). Không dùng số này để ra quyết định.', 'Some data points are <b>initial estimates</b> (yellow dots) and will be replaced by real Visa Bulletin data when the daily update runs (GitHub Actions → “Daily data update”). Do not rely on them for decisions.')}</div>` : '';
+const seedWarn = () => (DATA.history?.points || []).some(p => p.seed) ? `<div class="warn">⚠ ${_('Một số điểm dữ liệu là <b>số ước tính tạm</b> (chấm vàng), dùng để lấp chỗ trống khi chưa lấy được Visa Bulletin thật. Website tự thay bằng số thật từ travel.state.gov (làm mới mỗi 5 phút và chạy bổ sung lịch sử hằng ngày). Không dùng số này để ra quyết định.', 'Some data points are <b>temporary estimates</b> (yellow dots) that fill the gaps until real Visa Bulletin data is fetched. The site replaces them automatically with real figures from travel.state.gov (refreshed every 5 minutes, with a daily job back-filling history). Do not rely on them for decisions.')}</div>` : '';
 function srcList(keys, n) {
   const pg = DATA.pages?.sources || {};
   const out = keys.map(k => pg[k]).filter(Boolean).map(s => `<div style="margin-bottom:10px"><b><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a></b> ${s.ok ? `<span class="badge b-green">${_('cập nhật', 'updated')} ${fmt((s.fetched || '').slice(0, 10))}</span>` : `<span class="badge b-amber">${_('chưa lấy được', 'not fetched yet')}</span>`}
@@ -274,7 +274,7 @@ function viewHome() {
    <div class="kpi" style="--g:var(--blue)"><div class="l">EB3-OW Final Action</div><div class="v">${fmt(cur.fad)}</div><div class="s">Bulletin ${cur.bulletin || '—'}${cur.seed ? _(' · ước tính', ' · estimate') : ''}</div></div>
    <div class="kpi" style="--g:var(--green)"><div class="l">${_('Tốc độ tiến 5 năm', '5-year pace')}</div><div class="v">${pr(s.med)} ${_('ngày/tháng', 'days/mo')}</div><div class="s">${_('Trung vị mỗi tháng lịch', 'Median per calendar month')}</div></div>
    <div class="kpi" style="--g:var(--amber)"><div class="l">${_('Hồ sơ theo dõi', 'Tracked cases')}</div><div class="v">${cs.length}</div><div class="s">${soon ? `${_('Phỏng vấn gần nhất', 'Earliest interview')}: ${esc(cTitle(soon.c))} → ${fmtM(soon.r.md)}` : _('Chưa có hồ sơ', 'No cases yet')}</div></div>
-   <div class="kpi" style="--g:var(--violet)"><div class="l">${_('Cập nhật dữ liệu', 'Data updated')}</div><div class="v" style="font-size:16px">${vb?.generated ? fmt(vb.generated.slice(0, 10)) : _('Chưa chạy', 'Not run yet')}</div><div class="s">${_('Bot chạy 05:00 (VN) mỗi ngày', 'Bot runs daily at 05:00 (VN)')}</div></div>
+   <div class="kpi" style="--g:var(--violet)"><div class="l">${_('Cập nhật dữ liệu', 'Data updated')}</div><div class="v" style="font-size:16px">${vb?.generated ? fmt(vb.generated.slice(0, 10)) : _('Chưa chạy', 'Not run yet')}</div><div class="s">${_('Tự làm mới mỗi 5 phút', 'Auto-refresh every 5 minutes')}</div></div>
   </div>
   ${chartAB()}
   <div class="grid g2">
@@ -363,6 +363,38 @@ function viewGuide() {
    <li><a target="_blank" rel="noopener" href="https://egov.uscis.gov/processing-times/">USCIS processing times</a></li></ul></div>`;
 }
 
+
+/* ---------- Làm mới trực tiếp mỗi 5 phút ---------- */
+const LIVE_MS = 5 * 60 * 1000;
+let liveAt = null, lastTry = 0;
+async function liveRefresh() {
+  lastTry = Date.now();
+  try {
+    const r = await fetch('/api/live', { cache: 'no-store' }); if (!r.ok) throw 0;
+    const j = await r.json(); const before = JSON.stringify([DATA['visa-bulletin'], DATA.pages, DATA.history]);
+    if (j.visaBulletin) {
+      const v = j.visaBulletin;
+      DATA['visa-bulletin'] = { seed: false, generated: j.generated, bulletin: v.bulletin, url: v.url, ow: v.ow, eb3: v.eb3, fad_table: v.fad_table, dff_table: v.dff_table };
+      const pts = DATA.history.points; const i = pts.findIndex(p => p.m === v.bulletin);
+      const pt = { m: v.bulletin, fad: v.ow.fad, current: v.ow.current || undefined };
+      if (i >= 0) pts[i] = pt; else pts.push(pt);
+      pts.sort((a, b) => a.m.localeCompare(b.m));
+    }
+    DATA.pages = DATA.pages || { sources: {} };
+    Object.entries(j.pages || {}).forEach(([k, s]) => { DATA.pages.sources[k] = s; });
+    liveAt = new Date(j.generated);
+    const changed = before !== JSON.stringify([DATA['visa-bulletin'], DATA.pages, DATA.history]);
+    renderFresh();
+    const busy = document.querySelector('#ov.on') || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '');
+    if (changed && !busy) { const y = window.scrollY; route(); window.scrollTo(0, y); }
+  } catch { renderFresh(); }
+}
+function renderFresh() {
+  const el = $('#fresh'); if (!el) return;
+  if (liveAt) { el.textContent = _('Trực tiếp · ', 'Live · ') + liveAt.toLocaleTimeString(LANG === 'vi' ? 'vi-VN' : 'en-US', { hour: '2-digit', minute: '2-digit' }); el.className = 'badge b-green'; el.title = _('Tự làm mới mỗi 5 phút từ các trang chính thức', 'Auto-refreshes every 5 minutes from the official sites'); }
+  else { const g = DATA.pages?.generated || DATA['visa-bulletin']?.generated; el.textContent = g ? _('Dữ liệu: ', 'Data: ') + fmt(g.slice(0, 10)) : _('Chưa có dữ liệu thật', 'No live data yet'); el.className = 'badge b-gray'; el.title = _('Đang thử kết nối nguồn chính thức…', 'Trying to reach the official sources…'); }
+}
+
 /* ---------- Khung ---------- */
 const VIEWS = { home: ['◧', ['Tổng quan', 'Overview'], viewHome], cases: ['☑', ['Hồ sơ của tôi', 'My cases'], viewCases], vb: ['📅', ['Visa Bulletin', 'Visa Bulletin'], viewVB], iv: ['🎙', ['Lịch phỏng vấn HCMC', 'HCMC interviews'], viewInterview], nvc: ['🗂', ['Lịch duyệt NVC', 'NVC review'], viewNVC], vn: ['📊', ['Báo cáo Việt Nam', 'Vietnam report'], viewVN], guide: ['ℹ', ['Hướng dẫn EB3', 'EB3 guide'], viewGuide] };
 const vName = k => VIEWS[k][1][LANG === 'vi' ? 0 : 1];
@@ -371,8 +403,7 @@ function renderNav() {
   $('.side-foot').textContent = _('Dữ liệu cập nhật tự động hằng ngày từ nguồn chính thức. Chỉ mang tính tham khảo, không phải tư vấn pháp lý.', 'Data refreshes daily from official sources. For information only, not legal advice.');
   $('#vi').classList.toggle('on', LANG === 'vi'); $('#en').classList.toggle('on', LANG === 'en');
   document.documentElement.lang = LANG;
-  const g = DATA.pages?.generated || DATA['visa-bulletin']?.generated;
-  $('#fresh').textContent = g ? _('Dữ liệu: ', 'Data: ') + fmt(g.slice(0, 10)) : _('Dữ liệu khởi tạo', 'Initial data');
+  renderFresh();
 }
 function route() {
   const k = (location.hash.slice(1) in VIEWS) ? location.hash.slice(1) : 'home';
@@ -396,4 +427,6 @@ function setLang(l) { LANG = l; try { localStorage.setItem('eb3.lang', l); } cat
   if (/iphone|ipad/i.test(navigator.userAgent) && !navigator.standalone && !store.get('iosHint', false)) { store.set('iosHint', true); toast(_('iPhone: bấm nút Chia sẻ → “Thêm vào Màn hình chính” để cài app', 'iPhone: tap Share → “Add to Home Screen” to install the app')); }
   await load();
   window.addEventListener('hashchange', route); route();
+  liveRefresh(); setInterval(liveRefresh, LIVE_MS);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastTry > LIVE_MS) liveRefresh(); });
 })();
