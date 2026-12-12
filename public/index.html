@@ -5,6 +5,12 @@
 <title>EB3 Status – Theo dõi hồ sơ EB3 Unskilled</title>
 <meta name="description" content="Theo dõi tiến trình hồ sơ EB3 Other Workers (unskilled): Visa Bulletin, NVC, lịch phỏng vấn TP.HCM, dự báo ngày đến hạn.">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('eb3.theme')||'dark'}catch(e){}</script>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b1220">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="EB3 Status">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -17,12 +23,15 @@
   <header id="topbar">
     <button class="btn" id="menuBtn">☰</button>
     <h1 id="title"></h1>
+    <button class="btn btn-primary" id="installBtn" style="display:none">Cài app</button>
+    <div class="langsw" role="group" aria-label="Language"><button id="vi">VI</button><button id="en">EN</button></div>
     <span id="fresh" class="badge b-gray"></span>
     <button class="btn" id="themeBtn" title="Đổi giao diện">Sáng/Tối</button>
   </header>
   <main id="main"></main>
 </div>
 <div class="overlay" id="ov"><div class="modal" id="modal"></div></div>
+<script src="content.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

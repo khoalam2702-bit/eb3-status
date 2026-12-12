@@ -3,10 +3,12 @@
 Website tĩnh (Vercel) + bot cập nhật dữ liệu hằng ngày (GitHub Actions).
 
 ## Tính năng
-- **Hồ sơ của tôi**: nhập Case number + Invoice ID (+ Priority Date), theo dõi tiến trình 14 bước, dự báo ngày hoàn thành bước kế tiếp. Dữ liệu lưu trong trình duyệt (localStorage).
+- **Song ngữ Việt · Anh** (nút VI | EN, nhớ theo từng máy).
+- **Tổng quan**: ngày Bảng A (Final Action) và Bảng B (Dates for Filing) kèm giải thích cho người mới, đối chiếu với từng hồ sơ.
+- **Hồ sơ của tôi**: chỉ cần Nhãn + Priority Date (Case number không bắt buộc, không dùng Invoice ID), tiến trình 14 bước, **dự báo ngày phỏng vấn dựa trên lịch sử Final Action Date 5 năm**. Dữ liệu lưu trong trình duyệt (localStorage), chuyển máy bằng Xuất/Nhập JSON.
 - **Visa Bulletin**: Final Action / Dates for Filing EB3-OW, lịch sử 5 năm, biểu đồ.
 - **Lịch phỏng vấn HCMC** và **Lịch duyệt NVC**: thông báo/thời gian xử lý lấy từ travel.state.gov, vn.usembassy.gov.
-- **Dashboard hãng**: số PERM certified (unskilled) theo chủ lao động từ DOL PERM Disclosure.
+- **Báo cáo Việt Nam**: PERM certified của người lao động quốc tịch Việt Nam theo hãng, năm, tiểu bang, nghề (DOL PERM Disclosure).
 - **Hướng dẫn EB3**: lộ trình, điều người nộp cần theo dõi, rủi ro.
 
 ## Cách dữ liệu được cập nhật
@@ -25,3 +27,9 @@ Nguồn lỗi thì giữ dữ liệu cũ. **Lần đầu**: GitHub → Actions �
 npm run dev      # http://localhost:3000
 npm run update   # chạy bot cập nhật (cần mạng tới các site chính phủ Mỹ)
 ```
+
+## Cài như app (PWA)
+- **Android (Chrome):** mở website → nút **Cài app** (hoặc menu ⋮ → *Cài đặt ứng dụng*).
+- **iPhone (Safari):** nút Chia sẻ → **Thêm vào Màn hình chính**.
+- Có icon, chạy toàn màn hình, xem lại được khi mất mạng (service worker `public/sw.js`, ưu tiên dữ liệu mới khi có mạng).
+- Đưa lên CH Play / App Store là bước riêng (cần bọc bằng Trusted Web Activity / Capacitor và tài khoản nhà phát triển).
