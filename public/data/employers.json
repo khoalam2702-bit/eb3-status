@@ -1,1 +1,306 @@
-{"generated":null,"status":"empty","fy":null,"vn":null}
+{
+ "generated": "2026-12-12T03:40:56.369Z",
+ "status": "ok",
+ "fy": 2024,
+ "files": [
+  "https://www.dol.gov/media/PERM_Disclosure_Data_FY2026_Q4.xlsx",
+  "https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/PERM_Disclosure_Data_FY2025_Q4.xlsx",
+  "https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/PERM_Disclosure_Data_FY2024_Q4.xlsx",
+  "https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/PERM_Disclosure_Data_New_Form_FY2024_Q4.xlsx",
+  "https://www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/PERM_Disclosure_Data_FY2023_Q4.xlsx"
+ ],
+ "vn": {
+  "total": 6761,
+  "employers": 739,
+  "top": [
+   {
+    "name": "WAYNE FARMS LLC",
+    "certified": 1581
+   },
+   {
+    "name": "FPL FOOD, LLC",
+    "certified": 912
+   },
+   {
+    "name": "SOUTH GEORGIA PECAN COMPANY",
+    "certified": 380
+   },
+   {
+    "name": "CONSOLIDATED CATFISH PRODUCERS, LLC",
+    "certified": 299
+   },
+   {
+    "name": "MERIT LOGISTICS",
+    "certified": 285
+   },
+   {
+    "name": "LABOR GUYS, LLC",
+    "certified": 199
+   },
+   {
+    "name": "PECO FOODS, INC",
+    "certified": 153
+   },
+   {
+    "name": "JCG FOODS OF GEORGIA LLC DBA KOCH FOODS",
+    "certified": 116
+   },
+   {
+    "name": "ABBYLAND FOODS, INC",
+    "certified": 95
+   },
+   {
+    "name": "CASE FARMS PROCESSING INC",
+    "certified": 74
+   },
+   {
+    "name": "GOOGLE LLC",
+    "certified": 60
+   },
+   {
+    "name": "RELY WORKFORCE GROUP LLC",
+    "certified": 57
+   },
+   {
+    "name": "STOUGHTON TRAILERS, LLC",
+    "certified": 54
+   },
+   {
+    "name": "GRETNA LAND DEVELOPMENT LLC",
+    "certified": 49
+   },
+   {
+    "name": "TYSON FRESH MEATS, INC",
+    "certified": 46
+   },
+   {
+    "name": "HARRISON POULTRY",
+    "certified": 44
+   },
+   {
+    "name": "WILLIAMS SAUSAGE COMPANY, INC",
+    "certified": 43
+   },
+   {
+    "name": "LEGENDARY MEATS, LLC",
+    "certified": 39
+   },
+   {
+    "name": "BELMONT SAUSAGE COMPANY",
+    "certified": 39
+   },
+   {
+    "name": "WEST LIBERTY FOODS, LLC",
+    "certified": 38
+   },
+   {
+    "name": "MAC PIZZA MANAGEMENT, INC",
+    "certified": 37
+   },
+   {
+    "name": "GERBER POULTRY, INC",
+    "certified": 36
+   },
+   {
+    "name": "BADGER BUS LINES, INC",
+    "certified": 35
+   },
+   {
+    "name": "EXLABESA EXTRUSION TIFTON, INC",
+    "certified": 33
+   },
+   {
+    "name": "NEW ANGUS, LLC",
+    "certified": 33
+   },
+   {
+    "name": "MIYAMI JAPANESE STEAKHOUSE,LLC",
+    "certified": 33
+   },
+   {
+    "name": "FARBEST FOODS INC",
+    "certified": 33
+   },
+   {
+    "name": "UNIVERSAL PURE COLD STORAGE, LLC",
+    "certified": 32
+   },
+   {
+    "name": "1ST SENIOR CARES, LLC",
+    "certified": 32
+   },
+   {
+    "name": "SND MANUFACTURING LTD",
+    "certified": 31
+   },
+   {
+    "name": "GEORGIA PLATING, INC",
+    "certified": 28
+   },
+   {
+    "name": "LOUISIANA PRIDE CATFISH, INC",
+    "certified": 28
+   },
+   {
+    "name": "BATTLE LUMBER CO., INC",
+    "certified": 27
+   },
+   {
+    "name": "MICROSOFT CORPORATION",
+    "certified": 25
+   },
+   {
+    "name": "MADDOX INDUSTRIES",
+    "certified": 25
+   },
+   {
+    "name": "AMAZON.COM SERVICES LLC",
+    "certified": 24
+   },
+   {
+    "name": "LA COSECHA FOOD SERVICES INC",
+    "certified": 23
+   },
+   {
+    "name": "BOATHOUSE SUSHI INC",
+    "certified": 23
+   },
+   {
+    "name": "MONTEREY MUSHROOMS, INC",
+    "certified": 22
+   },
+   {
+    "name": "ACG BBQ, LLC. DBA SONNYS BBQ",
+    "certified": 20
+   },
+   {
+    "name": "ROBISON VENTURE GROUP, LLC",
+    "certified": 19
+   },
+   {
+    "name": "WILDERNESS RESORTS WATERPARKS INC",
+    "certified": 19
+   },
+   {
+    "name": "SENIOR HEALTH SUPPORT SERVICES, LLC",
+    "certified": 17
+   },
+   {
+    "name": "INTEGRITY FOODS INC",
+    "certified": 17
+   },
+   {
+    "name": "DAKOTA PROVISIONS, LLC",
+    "certified": 17
+   },
+   {
+    "name": "MOUNTAIN TEMP SERVICES, LLC",
+    "certified": 16
+   },
+   {
+    "name": "ALLEN HARIM FOODS, LLC",
+    "certified": 16
+   },
+   {
+    "name": "ITECH ESERVICES,LLC",
+    "certified": 16
+   },
+   {
+    "name": "BLUE VENTURES LLC",
+    "certified": 15
+   },
+   {
+    "name": "EES SILVER LLC DBA HOMEWATCH CAREGIVERS",
+    "certified": 15
+   }
+  ],
+  "by_year": {
+   "2023": 3222,
+   "2024": 3539
+  },
+  "by_state": [
+   {
+    "name": "GEORGIA",
+    "n": 2890
+   },
+   {
+    "name": "NORTH CAROLINA",
+    "n": 714
+   },
+   {
+    "name": "CALIFORNIA",
+    "n": 333
+   },
+   {
+    "name": "ALABAMA",
+    "n": 322
+   },
+   {
+    "name": "OREGON",
+    "n": 299
+   },
+   {
+    "name": "WISCONSIN",
+    "n": 251
+   },
+   {
+    "name": "TEXAS",
+    "n": 215
+   },
+   {
+    "name": "ARKANSAS",
+    "n": 158
+   },
+   {
+    "name": "OHIO",
+    "n": 143
+   },
+   {
+    "name": "INDIANA",
+    "n": 129
+   }
+  ],
+  "by_job": [
+   {
+    "name": "Meat, Poultry, and Fish Cutters and Trimmers",
+    "n": 1347
+   },
+   {
+    "name": "Poultry Cutter and Trimmer",
+    "n": 1179
+   },
+   {
+    "name": "Packers and Packagers, Hand",
+    "n": 525
+   },
+   {
+    "name": "Poultry Cutters and Trimmers",
+    "n": 402
+   },
+   {
+    "name": "HelpersProduction Workers",
+    "n": 348
+   },
+   {
+    "name": "Laborers and Freight, Stock, and Material Movers, Hand",
+    "n": 321
+   },
+   {
+    "name": "Fish Cutters and Trimmers",
+    "n": 299
+   },
+   {
+    "name": "Slaughterers and Meat Packers",
+    "n": 118
+   },
+   {
+    "name": "Software Developers, Applications",
+    "n": 112
+   },
+   {
+    "name": "Food Preparation Workers",
+    "n": 112
+   }
+  ]
+ }
+}
