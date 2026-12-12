@@ -4,7 +4,10 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const DAY = 864e5;
 let LANG = (() => { try { const l = localStorage.getItem('eb3.lang'); if (l) return l; } catch { } return /^vi/i.test(navigator.language || '') ? 'vi' : 'en'; })();
 const _ = (vi, en) => LANG === 'vi' ? vi : en;
-const D = s => (s ? new Date(s + (s.length === 10 ? 'T00:00:00Z' : '')) : null);
+const D = s => { if (!s) return null; const m = /^(\d{4})-\d{2}(-\d{2})?/.exec(s); if (!m || +m[1] < 1990 || +m[1] > 2100) return null; const d = new Date(s + (s.length === 10 ? 'T00:00:00Z' : '')); return isNaN(d) ? null : d; };
+const nf = n => Number(n).toLocaleString(LANG === 'vi' ? 'vi-VN' : 'en-US');
+const dateOk = s => !s || (D(s) && D(s) <= new Date(Date.now() + 864e5));
+const MIN_D = '2000-01-01', maxD = () => new Date().toISOString().slice(0, 10);
 const iso = d => d.toISOString().slice(0, 10);
 const addDays = (d, n) => new Date(d.getTime() + n * DAY);
 const fmt = s => { const d = typeof s === 'string' ? D(s) : s; if (!d || isNaN(d)) return '—'; return LANG === 'vi' ? `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}` : d.toLocaleDateString('en-US', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' }); };
@@ -56,6 +59,36 @@ function forecastPD(pdStr) {
   return { current: false, gap, cur, s, opt: eta(s.p75), med: eta(s.med), pes: eta(Math.max(s.p25 ?? 0, (s.med || 0) * .5)) };
 }
 
+
+/* ---------- Icon từng bước + tiến trình ---------- */
+const ICON = {
+  pwd: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+  recruit: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  perm_filed: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>',
+  perm_cert: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  i140_filed: '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>',
+  i140_appr: '<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>',
+  nvc_case: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+  nvc_fee_ds260: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+  nvc_dq: '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>',
+  pd_current: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>',
+  medical: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>',
+  interview: '<rect x="9" y="2" width="6" height="11" rx="3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',
+  issued: '<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2"/><path d="M14 10h4M14 14h4"/>',
+  entry: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>'
+};
+const svgIcon = id => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[id] || '<circle cx="12" cy="12" r="3"/>'}</svg>`;
+const PHC = { DOL: 'var(--violet)', USCIS: '#818cf8', NVC: 'var(--blue)', HCMC: 'var(--green)', US: 'var(--amber)' };
+function stepper(c, st) {
+  const S = DATA.steps, phases = [...new Set(S.map(x => x.phase))];
+  return `<div class="rail">${phases.map(ph => {
+    const items = S.map((x, i) => ({ x, i })).filter(o => o.x.phase === ph), done = items.filter(o => o.i < st.cur).length;
+    return `<div class="ph-col" style="--pc:${PHC[ph]}"><div class="ph-h"><b>${PH[ph]}</b><span>${done}/${items.length}</span></div><div class="ph-bar"><i style="width:${done / items.length * 100}%"></i></div>
+    ${items.map(({ x, i }) => { const cls = i < st.cur ? 'done' : i === st.cur ? 'cur' : '', d = c.steps?.[x.id];
+      return `<div class="stp ${cls}" title="${esc(sWho(x))}"><div class="ico">${svgIcon(x.id)}${i < st.cur ? '<em>✓</em>' : ''}</div><div class="tx"><small>${_('Bước', 'Step')} ${i + 1}</small><div>${esc(sName(x))}</div>${d && d !== true ? `<time>${fmt(d)}</time>` : ''}${i === st.cur ? `<span class="here">${_('Bạn đang ở đây', 'You are here')}</span>` : ''}</div></div>`; }).join('')}</div>`;
+  }).join('')}</div>`;
+}
+
 /* ---------- Hồ sơ ---------- */
 const cases = () => store.get('cases', []);
 const saveCases = c => { store.set('cases', c); if (typeof renderFresh === 'function') renderFresh(); };
@@ -91,7 +124,7 @@ const pr = x => x == null ? '—' : (x * 30.4).toFixed(1);
 /* Biểu đồ lịch sử 5 năm + đường dự báo tới Priority Date */
 function projChart(points, pdStr, f) {
   if (points.length < 2) return '';
-  const W = 900, H = 250, P = { l: 56, r: 24, t: 12, b: 28 };
+  const W = 900, H = 270, P = { l: 64, r: 24, t: 34, b: 28 };
   const pd = D(pdStr).getTime();
   const hx = points.map(p => D(p.m + '-01').getTime()), hy = points.map(p => D(p.fad).getTime());
   const base = hx[hx.length - 1];
@@ -105,44 +138,43 @@ function projChart(points, pdStr, f) {
   const lastY = hy[hy.length - 1];
   const proj = [[f?.opt, 'var(--green)'], [f?.med, 'var(--acc)'], [f?.pes, 'var(--amber)']].filter(x => x[0] && !f.current).map(([e, col]) => `<line x1="${X(base)}" y1="${Y(lastY)}" x2="${X(+e)}" y2="${Y(pd)}" stroke="${col}" stroke-width="2" stroke-dasharray="6 5"/><circle cx="${X(+e)}" cy="${Y(pd)}" r="4" fill="${col}"/>`).join('');
   return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${esc(_('Lịch sử Final Action Date và dự báo', 'Final Action Date history and projection'))}">${g}
-  <line x1="${P.l}" x2="${W - P.r}" y1="${Y(pd)}" y2="${Y(pd)}" stroke="var(--red)" stroke-dasharray="2 4"/><text x="${W - P.r}" y="${Y(pd) - 5}" text-anchor="end" fill="var(--red)" font-size="11">PD ${fmt(pdStr)}</text>
+  <line x1="${P.l}" x2="${W - P.r}" y1="${Y(pd)}" y2="${Y(pd)}" stroke="var(--red)" stroke-dasharray="2 4"/><rect x="${P.l + 8}" y="${Y(pd) - 22}" width="150" height="18" rx="4" fill="var(--panel)" stroke="var(--red)" stroke-width=".8"/><text x="${P.l + 16}" y="${Y(pd) - 9}" fill="var(--red)" font-size="11" font-weight="700">Priority Date ${fmt(pdStr)}</text>
   <path d="${path}" fill="none" stroke="var(--acc)" stroke-width="2"/>${points.map((p, i) => `<circle cx="${X(hx[i])}" cy="${Y(hy[i])}" r="3" fill="${p.seed ? 'var(--amber)' : 'var(--acc)'}"/>`).join('')}${proj}</svg>`;
 }
 function interviewBlock(c, st, idx) {
   const S = DATA.steps, iStep = S.findIndex(s => s.id === 'interview');
   if (st.done[iStep]) return `<div class="fc"><div class="card-t">🎙 ${_('Phỏng vấn', 'Interview')}</div><span class="badge b-green">${_('Đã hoàn thành bước phỏng vấn', 'Interview step completed')}</span></div>`;
-  if (!c.pd) return `<div class="fc"><div class="card-t">🎙 ${_('Dự báo ngày phỏng vấn', 'Interview date forecast')}</div><p class="hint" style="margin:0">${_('Nhập Priority Date (ghi trên thông báo chấp thuận I-140) để dự báo dựa trên lịch sử Visa Bulletin 5 năm.', 'Enter the Priority Date (shown on the I-140 approval notice) to get a forecast based on 5 years of Visa Bulletin history.')} <button class="btn btn-xs" data-act="edit">${_('Nhập ngay', 'Add now')}</button></p></div>`;
+  if (!c.pd || !D(c.pd)) return `<div class="fc"><div class="card-t">🎙 ${_('Dự báo ngày phỏng vấn', 'Interview date forecast')}</div><p class="hint" style="margin:0">${c.pd ? _('Priority Date đang lưu không hợp lệ (năm phải từ 1990 đến nay). ', 'The saved Priority Date is invalid (year must be 1990 or later). ') : ''}${_('Nhập Priority Date (ghi trên thông báo chấp thuận I-140) để dự báo dựa trên lịch sử Visa Bulletin 5 năm.', 'Enter the Priority Date (shown on the I-140 approval notice) to get a forecast based on 5 years of Visa Bulletin history.')} <button class="btn btn-xs" data-act="edit">${_('Nhập ngay', 'Add now')}</button></p></div>`;
   const f = forecastPD(c.pd), r = roadmap(c).find(x => x.s.id === 'interview'), sl = slopes(), pts = DATA.history?.points || [];
   const sched = S[iStep];
   return `<div class="fc"><div class="card-t">🎙 ${_('Dự báo ngày phỏng vấn tại TP.HCM', 'Interview date forecast – Ho Chi Minh City')}</div>
    <div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center">
     <div><div class="lbl">${_('Trung vị', 'Median')}</div><div style="font-size:24px;font-weight:700;color:var(--tx1)">${fmtM(r?.md)}</div></div>
     <div><div class="lbl">${_('Khoảng dự kiến', 'Expected range')}</div><div style="font-size:16px;font-weight:700;color:var(--tx1)">${fmtM(r?.lo)} – ${fmtM(r?.hi)}</div></div>
-    <div>${f.current ? `<span class="badge b-green">${_('PD đã đến hạn', 'PD is current')}</span>` : `<span class="badge b-amber">${_('PD cách FAD', 'PD is')} ${Math.round(f.gap)} ${_('ngày', 'days from FAD')}</span>`}</div></div>
+    <div>${f.current ? `<span class="badge b-green">${_('PD đã đến hạn', 'PD is current')}</span>` : `<span class="badge b-amber" title="${esc(_('Số ngày mà Final Action Date còn phải tiến thêm để chạm tới Priority Date của bạn', 'How many days the Final Action Date still has to advance to reach your Priority Date'))}">${_('Còn cách Final Action Date', 'Still')} ${nf(Math.round(f.gap))} ${_('ngày', 'days from the Final Action Date')}</span>`}</div></div>
+   <details class="fad-help"><summary>${_('FAD là gì? Cách đọc dự báo này', 'What is the FAD? How to read this forecast')}</summary>
+    <p><b>FAD = Final Action Date</b> (${_('“Ngày chốt cấp visa”, Bảng A trong Visa Bulletin', '“the visa cut-off date”, Chart A in the Visa Bulletin')}). ${_('Mỗi tháng Bộ Ngoại giao Mỹ công bố một ngày; hồ sơ có <b>Priority Date sớm hơn hoặc bằng</b> ngày đó mới đến lượt được phỏng vấn và cấp visa.', 'Each month the U.S. State Dept. publishes one date; only cases whose <b>Priority Date is on or before</b> it get their turn for an interview and visa.')}</p>
+    <p>${_('<b>Ví dụ với hồ sơ này:</b> Final Action Date hiện là', '<b>Example for this case:</b> the Final Action Date is now')} <b>${fmt(f.cur.fad)}</b>${_(', Priority Date của bạn là', ' and your Priority Date is')} <b>${fmt(c.pd)}</b>. ${f.current ? _('Priority Date của bạn sớm hơn nên đã đến lượt.', 'Your Priority Date is earlier, so your turn has come.') : _('Ngày chốt còn phải tiến thêm', 'The cut-off still has to move forward by')} ${f.current ? '' : '<b>' + nf(Math.round(f.gap)) + '</b> ' + _('ngày nữa mới chạm tới ngày của bạn. Mỗi tháng nó thường tiến khoảng', 'more days to reach yours. It usually advances about') + ' ' + pr(sl.med) + ' ' + _('ngày, nên cần khoảng', 'days a month, so roughly') + ' ' + (sl.med > 0 ? nf(Math.round(f.gap / (sl.med * 30.4))) : '—') + ' ' + _('tháng.', 'months.')}</p>
+    <p class="hint">${_('Đường chấm đỏ trên biểu đồ là Priority Date của bạn; đường xanh là lịch sử Final Action Date; 3 đường nét đứt là dự báo lạc quan / trung vị / bi quan khi chạm tới đường đỏ.', 'The red dotted line on the chart is your Priority Date; the blue line is the Final Action Date history; the 3 dashed lines project optimistic / median / pessimistic when it reaches the red line.')}</p></details>
    ${projChart(pts, c.pd, f)}
    <ul class="l hint"><li>${_('Final Action Date hiện tại', 'Current Final Action Date')}: <b>${fmt(f.cur.fad)}</b> (Bulletin ${f.cur.bulletin || '—'}${f.cur.seed ? _(' · ước tính', ' · estimate') : ''}); Priority Date: <b>${fmt(c.pd)}</b></li>
    <li>${_('Tốc độ tiến của FAD trong', 'FAD pace over')} ${pts.length} ${_('điểm Visa Bulletin', 'Visa Bulletin data points')} (${pts.length ? pts[0].m + ' → ' + pts[pts.length - 1].m : '—'}): ${_('trung vị', 'median')} <b>${pr(sl.med)}</b> ${_('ngày/tháng', 'days/month')} (${pr(sl.p25)}–${pr(sl.p75)})</li>
    <li>${f.current ? _('PD đã đến hạn nên thời điểm phỏng vấn phụ thuộc vào tiến độ NVC (DQ) và lịch của Lãnh sự quán.', 'The PD is current, so timing depends on NVC progress (DQ) and the consulate’s calendar.') : `${_('Dự kiến PD đến hạn', 'Expected PD current')}: ${fmtM(f.opt)} / <b>${fmtM(f.med)}</b> / ${fmtM(f.pes)} (${_('lạc quan / trung vị / bi quan', 'optimistic / median / pessimistic')})`}</li>
-   <li>${_('Cộng thêm thời gian NVC xếp lịch, khám sức khỏe và Lãnh sự quán gửi thông báo', 'Plus time for NVC scheduling, the medical exam and the consulate’s notice')} (${sched.p25}–${sched.p75} ${_('ngày', 'days')}).</li></ul>
+   <li>${_('Cộng thêm thời gian NVC xếp lịch, khám sức khỏe và Lãnh sự quán gửi thông báo', 'Plus time for NVC scheduling, the medical exam and the consulate’s notice')} (${nf(sched.p25)}–${nf(sched.p75)} ${_('ngày', 'days')}).</li></ul>
    <p class="note" style="margin:6px 0 0">${_('Đây là ước tính thống kê, không phải cam kết. Visa Bulletin có thể lùi (retrogression), đứng yên hoặc tiến nhanh; lịch thật do NVC/Lãnh sự quán thông báo.', 'This is a statistical estimate, not a promise. The Visa Bulletin can retrogress, stall or jump; the real date is set by NVC / the consulate.')}</p></div>`;
 }
 function caseCard(c, idx) {
   const S = DATA.steps, st = stepState(c), rm = roadmap(c), next = rm[0], f = c.pd ? forecastPD(c.pd) : null;
   const cur = S[st.cur];
-  const chips = S.map((s, i) => {
-    const cls = i < st.cur ? 'done' : i === st.cur ? 'cur' : '';
-    const d = c.steps?.[s.id];
-    return `<div class="step ${cls}" title="${esc(sWho(s))}"><b>${i < st.cur ? '✓' : i + 1}</b><div><span class="ph">${PH[s.phase]}</span><div>${esc(sName(s))}</div><small>${d && d !== true ? fmt(d) : ''}</small></div></div>`;
-  }).join('');
   const road = rm.slice(0, 6).map(r => `<tr class="${r.i === st.cur ? 'row-amber' : ''}"><td>${r.i + 1}</td><td>${esc(sName(r.s))}${r.note ? `<div class="hint">${esc(r.note)}</div>` : ''}</td><td class="num">${fmtM(r.lo)}</td><td class="num"><b>${fmt(r.md)}</b></td><td class="num">${fmtM(r.hi)}</td></tr>`).join('');
   return `<div class="card" data-i="${idx}">
   <div class="card-t"><span>${esc(cTitle(c))}</span><span class="badge b-blue">${_('Bước', 'Step')} ${Math.min(st.cur + 1, S.length)}/${S.length}</span>
    ${st.cur >= S.length ? `<span class="badge b-green">${_('Hoàn tất', 'Done')}</span>` : `<span class="badge b-violet">${PH[cur.phase]}</span>`}
-   ${c.caseNo ? `<span class="badge b-gray">${esc(c.caseNo)}</span>` : `<span class="badge b-gray">${_('Chưa có Case number', 'No Case number yet')}</span> <button class="btn btn-xs" data-act="addcase">+ ${_('Bổ sung Case number (có từ bước 7)', 'Add Case number (available from step 7)')}</button>`}
+   ${c.pd && !D(c.pd) ? `<span class="badge b-red">${_('Priority Date không hợp lệ – hãy cập nhật lại', 'Invalid Priority Date – please update it')}</span>` : ''}${c.caseNo ? `<span class="badge b-gray">${esc(c.caseNo)}</span>` : `<span class="badge b-gray">${_('Chưa có Case number', 'No Case number yet')}</span> <button class="btn btn-xs" data-act="addcase">+ ${_('Bổ sung Case number (có từ bước 7)', 'Add Case number (available from step 7)')}</button>`}
    ${c.attorney ? `<span class="hint" style="margin-left:auto">${esc(c.attorney)}</span>` : ''}</div>
   <div class="progress"><i style="width:${st.pct}%"></i></div>
   <p style="margin:8px 0 2px"><b>${_('Đang ở', 'Currently at')}:</b> ${cur ? esc(sName(cur)) : _('Đã hoàn tất mọi bước', 'All steps completed')}${next ? ` &nbsp;→ <b>${_('Dự kiến xong', 'Expected by')}: ${fmt(next.md)}</b> <span class="hint">(${fmtM(next.lo)} – ${fmtM(next.hi)})</span>` : ''}</p>
-  <div class="steps">${chips}</div>
+  ${stepper(c, st)}
   ${interviewBlock(c, st, idx)}
   ${rm.length ? `<details><summary class="hint" style="cursor:pointer">${_('Dự báo các bước tiếp theo', 'Forecast for upcoming steps')}</summary><div class="tbl-wrap" style="margin-top:6px"><table class="tbl"><thead><tr><th>#</th><th>${_('Bước', 'Step')}</th><th class="num">${_('Sớm', 'Early')}</th><th class="num">${_('Trung vị', 'Median')}</th><th class="num">${_('Muộn', 'Late')}</th></tr></thead><tbody>${road}</tbody></table></div></details>` : ''}
   <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${c.caseNo ? `<button class="btn btn-primary btn-xs" data-act="ceac">${_('Mở CEAC (đã copy Case)', 'Open CEAC (case copied)')}</button>` : ''}<button class="btn btn-xs" data-act="edit">${_('Cập nhật tiến trình', 'Update progress')}</button><button class="btn btn-xs btn-danger" data-act="del">${_('Xóa', 'Delete')}</button></div></div>`;
@@ -153,7 +185,7 @@ function viewCases() {
   <div class="card"><div class="card-t">${_('Thêm hồ sơ theo dõi', 'Add a case to track')}</div>
    <form id="addF" class="form">
     <div><label class="lbl">${_('Nhãn hồ sơ', 'Case label')}</label><input class="inp" name="label" placeholder="${_('vd: Trần T.B – Hãng A', 'e.g. Tran T.B – Employer A')}" maxlength="60"></div>
-    <div><label class="lbl">Priority Date</label><input class="inp" type="date" name="pd"></div>
+    <div><label class="lbl">Priority Date</label><input class="inp" type="date" name="pd" min="${MIN_D}" max="${maxD()}"></div>
     <div><label class="lbl">${_('Case number · không bắt buộc', 'Case number · optional')}</label><input class="inp" name="caseNo" placeholder="HCM2024123456" maxlength="16" style="text-transform:uppercase"></div>
     <div><label class="lbl">${_('Đã hoàn thành đến bước', 'Completed up to step')}</label><select class="inp" name="upto">${S.map((s, i) => `<option value="${i}" ${i === 3 ? 'selected' : ''}>${i + 1}. ${esc(sName(s).slice(0, 46))}</option>`).join('')}<option value="-1">${_('Chưa bước nào', 'None yet')}</option></select></div>
     <div><button class="btn btn-primary" style="width:100%">${_('Thêm & theo dõi', 'Add & track')}</button></div>
@@ -169,6 +201,7 @@ function viewCases() {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
     f.caseNo = (f.caseNo || '').trim().toUpperCase().replace(/\s+/g, ''); f.label = (f.label || '').trim();
     if (f.caseNo && !/^[A-Z]{3}\d{10}$/.test(f.caseNo)) return toast(_('Case number cần dạng 3 chữ + 10 số, vd HCM2024123456', 'Case number must be 3 letters + 10 digits, e.g. HCM2024123456'));
+    if (!dateOk(f.pd) || (f.pd && !D(f.pd))) return toast(_('Priority Date không hợp lệ (năm phải từ 2000 đến hôm nay)', 'Invalid Priority Date (year must be 2000 up to today)'));
     if (!f.caseNo && !f.label) return toast(_('Hãy đặt Nhãn hồ sơ (hoặc nhập Case number)', 'Please enter a case label (or a Case number)'));
     const c = cases(); if (f.caseNo && c.some(x => x.caseNo === f.caseNo)) return toast(_('Case này đã có trong danh sách', 'This case is already in your list'));
     const steps = {}; DATA.steps.forEach((s, i) => { if (i <= +f.upto) steps[s.id] = true; });
@@ -192,9 +225,9 @@ function viewCases() {
 }
 function editCase(i) {
   const c = cases()[i];
-  const rows = DATA.steps.map((s, k) => { const v = c.steps?.[s.id]; return `<tr><td>${k + 1}</td><td>${esc(sName(s))}</td><td><input type="checkbox" data-k="${s.id}" ${v ? 'checked' : ''}></td><td><input class="inp" type="date" data-d="${s.id}" value="${v && v !== true ? v : ''}" style="padding:3px 6px"></td></tr>`; }).join('');
+  const rows = DATA.steps.map((s, k) => { const v = c.steps?.[s.id]; return `<tr><td>${k + 1}</td><td>${esc(sName(s))}</td><td><input type="checkbox" data-k="${s.id}" ${v ? 'checked' : ''}></td><td><input class="inp" type="date" data-d="${s.id}" min="${MIN_D}" max="${maxD()}" value="${v && v !== true && D(v) ? v : ''}" style="padding:3px 6px"></td></tr>`; }).join('');
   openModal(`<div class="modal-h">${_('Cập nhật', 'Update')} ${esc(cTitle(c))}<button class="btn btn-xs" id="mx">✕</button></div><div class="modal-b">
-   <div class="form" style="margin-bottom:10px"><div><label class="lbl">${_('Nhãn hồ sơ', 'Case label')}</label><input class="inp" id="mlb" value="${esc(c.label || '')}"></div><div><label class="lbl">Priority Date</label><input class="inp" type="date" id="mpd" value="${c.pd || ''}"></div><div><label class="lbl">Case number</label><input class="inp" id="mcn" value="${esc(c.caseNo || '')}" style="text-transform:uppercase"></div><div><label class="lbl">${_('Luật sư / đơn vị', 'Attorney / agency')}</label><input class="inp" id="mat" value="${esc(c.attorney || '')}"></div></div>
+   <div class="form" style="margin-bottom:10px"><div><label class="lbl">${_('Nhãn hồ sơ', 'Case label')}</label><input class="inp" id="mlb" value="${esc(c.label || '')}"></div><div><label class="lbl">Priority Date</label><input class="inp" type="date" id="mpd" min="${MIN_D}" max="${maxD()}" value="${D(c.pd) ? c.pd : ''}"></div><div><label class="lbl">Case number</label><input class="inp" id="mcn" value="${esc(c.caseNo || '')}" style="text-transform:uppercase"></div><div><label class="lbl">${_('Luật sư / đơn vị', 'Attorney / agency')}</label><input class="inp" id="mat" value="${esc(c.attorney || '')}"></div></div>
    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>${_('Bước', 'Step')}</th><th>${_('Xong', 'Done')}</th><th>${_('Ngày', 'Date')}</th></tr></thead><tbody>${rows}</tbody></table></div>
    <p class="hint">${_('Tick “Xong” cho bước đã hoàn thành; nhập ngày (nếu biết) để dự báo chính xác hơn.', 'Tick “Done” for completed steps; add the date (if known) for a more accurate forecast.')}</p></div>
    <div class="modal-f"><button class="btn" id="mc">${_('Hủy', 'Cancel')}</button><button class="btn btn-primary" id="ms">${_('Lưu', 'Save')}</button></div>`);
@@ -202,6 +235,8 @@ function editCase(i) {
   $('#ms').onclick = () => {
     const cn = $('#mcn').value.trim().toUpperCase().replace(/\s+/g, '');
     if (cn && !/^[A-Z]{3}\d{10}$/.test(cn)) return toast(_('Case number chưa đúng dạng', 'Invalid Case number format'));
+    const bad = [$('#mpd').value, ...DATA.steps.map(s => $(`[data-d="${s.id}"]`).value)].find(v => v && !dateOk(v));
+    if (bad !== undefined) return toast(_('Có ngày không hợp lệ (năm phải từ 2000 đến hôm nay)', 'A date is invalid (year must be 2000 up to today)'));
     const a = cases(), steps = {};
     DATA.steps.forEach(s => { const ck = $(`[data-k="${s.id}"]`).checked, d = $(`[data-d="${s.id}"]`).value; if (d || ck) steps[s.id] = d || true; });
     Object.assign(a[i], { steps, pd: $('#mpd').value, label: $('#mlb').value, caseNo: cn, attorney: $('#mat').value }); saveCases(a); closeModal(); viewCases();
@@ -238,7 +273,7 @@ function chartAB() {
   const vb = DATA['visa-bulletin'], cur = currentFAD();
   const A = cur.fad, B = vb?.ow?.dff && vb.ow.dff.length === 10 ? D(vb.ow.dff) : null;
   const seed = cur.seed;
-  const cs = cases().filter(c => c.pd);
+  const cs = cases().filter(c => D(c.pd));
   const verdict = c => {
     const pd = D(c.pd);
     if (A && pd <= A) return ['b-green', _('Đã đến hạn Bảng A: có thể được cấp visa', 'Current on Chart A: a visa can be issued')];
@@ -262,7 +297,7 @@ function chartAB() {
       _('Đến Bảng B <b>không có nghĩa</b> được phỏng vấn hay cấp visa. Chỉ Bảng A mới quyết định điều đó.', 'Reaching Chart B does <b>not</b> mean an interview or a visa. Only Chart A decides that.')])}
   </div>
   <div class="info"><b>${_('Cách hiểu nhanh', 'Quick way to read it')}</b> ${_('Lấy Priority Date của bạn: ≤ ngày Bảng A → đến lượt cấp visa; ≤ ngày Bảng B nhưng > Bảng A → chuẩn bị giấy tờ, chờ thêm; > ngày Bảng B → chưa tới lượt. Ký hiệu “C” (Current) nghĩa là không còn hàng chờ, “U” (Unavailable) là tạm hết visa.', 'Take your Priority Date: ≤ the Chart A date → your turn for a visa; ≤ the Chart B date but later than Chart A → prepare paperwork and keep waiting; later than the Chart B date → not yet. “C” (Current) means no waiting line, “U” (Unavailable) means visas are temporarily out.')}</div>
-  ${cs.length ? `<div class="tbl-wrap" style="margin-top:12px"><table class="tbl"><thead><tr><th>${_('Hồ sơ của bạn', 'Your case')}</th><th>Priority Date</th><th class="num">${_('Cách Bảng A', 'Gap to Chart A')}</th><th>${_('Kết quả', 'Result')}</th></tr></thead><tbody>${cs.map(c => { const v = verdict(c), g = A ? Math.round((D(c.pd) - A) / DAY) : null; return `<tr><td>${esc(cTitle(c))}</td><td>${fmt(c.pd)}</td><td class="num">${g == null ? '—' : (g <= 0 ? _('đã qua ', 'passed by ') + Math.abs(g) + _(' ngày', ' days') : g + _(' ngày', ' days'))}</td><td><span class="badge ${v[0]}">${v[1]}</span></td></tr>`; }).join('')}</tbody></table></div>`
+  ${cs.length ? `<div class="tbl-wrap" style="margin-top:12px"><table class="tbl"><thead><tr><th>${_('Hồ sơ của bạn', 'Your case')}</th><th>Priority Date</th><th class="num">${_('Cách Bảng A', 'Gap to Chart A')}</th><th>${_('Kết quả', 'Result')}</th></tr></thead><tbody>${cs.map(c => { const v = verdict(c), g = A ? Math.round((D(c.pd) - A) / DAY) : null; return `<tr><td>${esc(cTitle(c))}</td><td>${fmt(c.pd)}</td><td class="num">${g == null ? '—' : (g <= 0 ? _('đã qua ', 'passed by ') + nf(Math.abs(g)) + _(' ngày', ' days') : nf(g) + _(' ngày', ' days'))}</td><td><span class="badge ${v[0]}">${v[1]}</span></td></tr>`; }).join('')}</tbody></table></div>`
    : `<p class="hint" style="margin:10px 0 0">${_('Thêm hồ sơ (Nhãn + Priority Date) ở mục “Hồ sơ của tôi” để thấy hồ sơ của bạn đang ở đâu so với hai bảng.', 'Add a case (label + Priority Date) under “My cases” to see where it stands against the two charts.')}</p>`}
   <p class="note" style="margin:8px 0 0">${_('Nguồn:', 'Source:')} <a href="https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin.html" target="_blank" rel="noopener">Visa Bulletin – travel.state.gov ↗</a> · ${_('Bảng B còn phụ thuộc thông báo hằng tháng của USCIS/NVC về việc dùng bảng nào; luôn đối chiếu trang gốc.', 'Chart B use also depends on monthly USCIS/NVC notices about which chart applies; always verify on the source page.')}</p></div>`;
 }
