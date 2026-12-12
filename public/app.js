@@ -249,9 +249,9 @@ function viewCases() {
   $('#main').innerHTML = `
   <div class="card"><div class="card-t">${_('Thêm hồ sơ theo dõi', 'Add a case to track')}</div>
    <form id="addF" class="form">
-    <div><label class="lbl">${_('Nhãn hồ sơ', 'Case label')}</label><input class="inp" name="label" placeholder="${_('vd: Trần T.B – Hãng A', 'e.g. Tran T.B – Employer A')}" maxlength="60"></div>
+    <div><label class="lbl">${_('Tên đương đơn', 'Applicant name')} *</label><input class="inp" name="label" placeholder="${_('vd: Trần Viết Khoa', 'e.g. Tran Viet Khoa')}" maxlength="60" required></div>
     <div><label class="lbl">Priority Date</label><input class="inp" type="date" name="pd" min="${MIN_D}" max="${maxD()}"></div>
-    <div><label class="lbl">${_('Case number · không bắt buộc', 'Case number · optional')}</label><input class="inp" name="caseNo" placeholder="HCM2024123456" maxlength="16" style="text-transform:uppercase"></div>
+    <div><label class="lbl">${_('Case number', 'Case number')} *</label><input class="inp" name="caseNo" placeholder="HCM2024123456" maxlength="16" style="text-transform:uppercase" required></div>
     <div><label class="lbl">${_('Đã hoàn thành đến bước', 'Completed up to step')}</label><select class="inp" name="upto">${S.map((s, i) => `<option value="${i}" ${i === 3 ? 'selected' : ''}>${i + 1}. ${esc(sName(s).slice(0, 46))}</option>`).join('')}<option value="-1">${_('Chưa bước nào', 'None yet')}</option></select></div>
     <div style="grid-column:1/-1;margin-top:2px"><span class="hint"><b>${_('Bộ hồ sơ: đương đơn + luật sư + hãng bảo trợ – nhập và lưu chung một lần', 'One case file: applicant + attorney + sponsoring employer – entered and saved together')}</b></span></div>
     <div><label class="lbl">${_('Luật sư / đơn vị hỗ trợ', 'Attorney / agency')}</label><input class="inp" name="attorney" maxlength="60"></div>
@@ -260,7 +260,7 @@ function viewCases() {
     <div><button class="btn btn-primary" style="width:100%">${_('Thêm & theo dõi', 'Add & track')}</button></div>
    </form>
    
-   <div class="info"><b>${_('Khi nào có Case number?', 'When do you get the Case number?')}</b> ${_('Hồ sơ qua luật sư: chỉ cần Nhãn và Priority Date (ghi trên thông báo I-140) là theo dõi được. Case number (nếu luật sư gửi, có từ bước 7) chỉ để tự tra trạng thái trên CEAC.', 'Cases handled by an attorney: a label and the Priority Date (on the I-140 approval notice) are enough. The Case number (if your attorney shares it, available from step 7) is only for checking the status on CEAC yourself.')}</div>
+   <div class="info"><b>${_('Mỗi hồ sơ gồm: đương đơn + Case number + luật sư + hãng bảo trợ', 'Each case file = applicant + Case number + attorney + sponsoring employer')}</b> ${_('– nhập và lưu chung. Tên đương đơn và Case number là bắt buộc (Case number dạng 3 chữ + 10 số, vd HCM2024123456; có từ bước 7 – NVC cấp). Luật sư, hãng và website có thể bổ sung sau bằng nút “Sửa”.', '– entered and saved together. Applicant name and Case number are required (3 letters + 10 digits, e.g. HCM2024123456; issued by NVC at step 7). Attorney, employer and website can be added later via “Edit”.')}</div>
    <p class="note" style="margin:8px 0 0">🔒 ${_('Dữ liệu chỉ lưu trong trình duyệt của bạn, không gửi lên máy chủ. CEAC có captcha nên website không tự đọc được trạng thái; bấm “Mở CEAC” rồi cập nhật bước tại đây. Muốn chuyển máy: Xuất / Nhập JSON.', 'Data stays in your browser and is never sent to a server. CEAC uses a captcha, so this site cannot read the status for you; click “Open CEAC”, then update the steps here. To move devices: Export / Import JSON.')}</p></div>
   <div id="list">${list.length ? list.map(caseCard).join('') : `<div class="card empty">${_('Chưa có hồ sơ nào. Thêm hồ sơ ở trên.', 'No cases yet. Add one above.')}</div>`}</div>
   ${glossCard('cases')}
@@ -268,9 +268,10 @@ function viewCases() {
   $('#addF').onsubmit = e => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
     f.caseNo = (f.caseNo || '').trim().toUpperCase().replace(/\s+/g, ''); f.label = (f.label || '').trim();
-    if (f.caseNo && !/^[A-Z]{3}\d{10}$/.test(f.caseNo)) return toast(_('Case number cần dạng 3 chữ + 10 số, vd HCM2024123456', 'Case number must be 3 letters + 10 digits, e.g. HCM2024123456'));
+    if (!f.label) return toast(_('Hãy nhập Tên đương đơn', 'Please enter the applicant name'));
+    if (!f.caseNo) return toast(_('Case number là bắt buộc', 'Case number is required'));
+    if (!/^[A-Z]{3}\d{10}$/.test(f.caseNo)) return toast(_('Case number cần dạng 3 chữ + 10 số, vd HCM2024123456', 'Case number must be 3 letters + 10 digits, e.g. HCM2024123456'));
     if (!dateOk(f.pd) || (f.pd && !D(f.pd))) return toast(_('Priority Date không hợp lệ (năm phải từ 2000 đến hôm nay)', 'Invalid Priority Date (year must be 2000 up to today)'));
-    if (!f.caseNo && !f.label) return toast(_('Hãy đặt Nhãn hồ sơ (hoặc nhập Case number)', 'Please enter a case label (or a Case number)'));
     const c = cases(); if (f.caseNo && c.some(x => x.caseNo === f.caseNo)) return toast(_('Case này đã có trong danh sách', 'This case is already in your list'));
     const steps = {}; DATA.steps.forEach((s, i) => { if (i <= +f.upto) steps[s.id] = true; });
     if (f.pd && steps.perm_filed) steps.perm_filed = f.pd;
@@ -296,14 +297,16 @@ function editCase(i) {
   const c = cases()[i];
   const rows = DATA.steps.map((s, k) => { const v = c.steps?.[s.id]; return `<tr><td>${k + 1}</td><td>${esc(sName(s))}</td><td><input type="checkbox" data-k="${s.id}" ${v ? 'checked' : ''}></td><td><input class="inp" type="date" data-d="${s.id}" min="${MIN_D}" max="${maxD()}" value="${v && v !== true && D(v) ? v : ''}" style="padding:3px 6px"></td></tr>`; }).join('');
   openModal(`<div class="modal-h">${_('Cập nhật', 'Update')} ${esc(cTitle(c))}<button class="btn btn-xs" id="mx">✕</button></div><div class="modal-b">
-   <div class="form" style="margin-bottom:10px"><div><label class="lbl">${_('Nhãn hồ sơ', 'Case label')}</label><input class="inp" id="mlb" value="${esc(c.label || '')}"></div><div><label class="lbl">Priority Date <span style="text-transform:none;font-weight:400">${_('(để trống = lấy từ ngày nộp PERM, bước 3)', '(blank = PERM filing date, step 3)')}</span></label><input class="inp" type="date" id="mpd" min="${MIN_D}" max="${maxD()}" value="${pdOf(c)}"></div><div><label class="lbl">Case number</label><input class="inp" id="mcn" value="${esc(c.caseNo || '')}" style="text-transform:uppercase"></div><div><label class="lbl">${_('Luật sư / đơn vị', 'Attorney / agency')}</label><input class="inp" id="mat" value="${esc(c.attorney || '')}"></div><div><label class="lbl">${_('Hãng bảo trợ việc làm', 'Sponsoring employer')}</label><input class="inp" id="mem" value="${esc(c.employer || '')}" maxlength="80"></div><div><label class="lbl">${_('Website của hãng', 'Employer website')}</label><input class="inp" id="meu" value="${esc(c.employerUrl || '')}" placeholder="https://..." maxlength="200"></div></div>
+   <div class="form" style="margin-bottom:10px"><div><label class="lbl">${_('Tên đương đơn', 'Applicant name')} *</label><input class="inp" id="mlb" value="${esc(c.label || '')}"></div><div><label class="lbl">Priority Date <span style="text-transform:none;font-weight:400">${_('(để trống = lấy từ ngày nộp PERM, bước 3)', '(blank = PERM filing date, step 3)')}</span></label><input class="inp" type="date" id="mpd" min="${MIN_D}" max="${maxD()}" value="${pdOf(c)}"></div><div><label class="lbl">Case number *</label><input class="inp" id="mcn" value="${esc(c.caseNo || '')}" style="text-transform:uppercase"></div><div><label class="lbl">${_('Luật sư / đơn vị', 'Attorney / agency')}</label><input class="inp" id="mat" value="${esc(c.attorney || '')}"></div><div><label class="lbl">${_('Hãng bảo trợ việc làm', 'Sponsoring employer')}</label><input class="inp" id="mem" value="${esc(c.employer || '')}" maxlength="80"></div><div><label class="lbl">${_('Website của hãng', 'Employer website')}</label><input class="inp" id="meu" value="${esc(c.employerUrl || '')}" placeholder="https://..." maxlength="200"></div></div>
    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>${_('Bước', 'Step')}</th><th>${_('Xong', 'Done')}</th><th>${_('Ngày', 'Date')}</th></tr></thead><tbody>${rows}</tbody></table></div>
    <p class="hint">${_('Tick “Xong” cho bước đã hoàn thành; nhập ngày (nếu biết) để dự báo chính xác hơn.', 'Tick “Done” for completed steps; add the date (if known) for a more accurate forecast.')}</p></div>
    <div class="modal-f"><button class="btn" id="mc">${_('Hủy', 'Cancel')}</button><button class="btn btn-primary" id="ms">${_('Lưu', 'Save')}</button></div>`);
   $('#mx').onclick = $('#mc').onclick = closeModal;
   $('#ms').onclick = () => {
     const cn = $('#mcn').value.trim().toUpperCase().replace(/\s+/g, '');
-    if (cn && !/^[A-Z]{3}\d{10}$/.test(cn)) return toast(_('Case number chưa đúng dạng', 'Invalid Case number format'));
+    if (!$('#mlb').value.trim()) return toast(_('Hãy nhập Tên đương đơn', 'Please enter the applicant name'));
+    if (!cn) return toast(_('Case number là bắt buộc', 'Case number is required'));
+    if (!/^[A-Z]{3}\d{10}$/.test(cn)) return toast(_('Case number chưa đúng dạng (3 chữ + 10 số, vd HCM2024123456)', 'Invalid Case number format (3 letters + 10 digits, e.g. HCM2024123456)'));
     const bad = [$('#mpd').value, ...DATA.steps.map(s => $(`[data-d="${s.id}"]`).value)].find(v => v && !dateOk(v));
     if (bad !== undefined) return toast(_('Có ngày không hợp lệ (năm phải từ 2000 đến hôm nay)', 'A date is invalid (year must be 2000 up to today)'));
     const a = cases(), steps = {};

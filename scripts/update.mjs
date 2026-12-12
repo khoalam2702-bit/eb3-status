@@ -68,7 +68,7 @@ async function updateEmployers() {
   for (const u of chosen) {
     log('tải', u);
     let rows;
-    try { const buf = await get(u, true); const wb = XLSX.read(buf, { type: 'buffer', dense: true }); rows = []; for (const sn of wb.SheetNames) { const rr = XLSX.utils.sheet_to_json(wb.Sheets[sn], { defval: '' }); if (rr.length > rows.length) rows = rr; } log('  file', fyOf(u), 'bytes', buf.length, 'sheets', wb.SheetNames.join(','), 'rows', rows.length); }
+    try { const buf = await get(u, true); const wb = XLSX.read(buf, { type: 'buffer', dense: true }); rows = []; for (const sn of wb.SheetNames) { const rr = XLSX.utils.sheet_to_json(wb.Sheets[sn], { defval: '' }); if (rr.length > rows.length) rows = rr; } for (const sn of wb.SheetNames) { const ws = wb.Sheets[sn]; log('  sheet', sn, 'ref', ws?.['!ref'], 'dense rows', ws?.['!data']?.length, 'row0', JSON.stringify((ws?.['!data']?.[0] || []).slice(0, 6).map(c => c?.v))); } log('  file', fyOf(u), 'bytes', buf.length, 'sheets', wb.SheetNames.join(','), 'rows', rows.length); }
     catch (e) { log('bỏ qua file', u, e.message); continue; }
     if (!rows.length) { log('  file rỗng', u); continue; }
     const keys = Object.keys(rows[0]);
