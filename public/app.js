@@ -45,6 +45,17 @@ function applyManualVB() {
   }
 }
 const parseVbIn = v => { v = (v || '').trim().toUpperCase(); if (!v) return ''; if (v === 'C' || v === 'U') return v; let m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(v); if (m) v = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; return D(v) && v.length === 10 ? v : null; };
+const MONTHS_EN = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+function vbLinkCard() {
+  const now = new Date(), base = 'https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin';
+  const mk = k => { const d = new Date(now.getFullYear(), now.getMonth() + k, 1), y = d.getFullYear(), mi = d.getMonth(), fy = mi >= 9 ? y + 1 : y;
+    return { label: (LANG === 'vi' ? `Tháng ${mi + 1}/${y}` : `${MONTHS_EN[mi][0].toUpperCase() + MONTHS_EN[mi].slice(1)} ${y}`), url: `${base}/${fy}/visa-bulletin-for-${MONTHS_EN[mi]}-${y}.html` }; };
+  const L = (u, t) => `<a class="btn btn-xs" href="${u}" target="_blank" rel="noopener">${t} ↗</a>`;
+  return `<div class="card"><div class="card-t">🔗 ${_('Tra cứu trực tiếp trên trang chính thức', 'Look it up on the official site')}</div>
+   <p class="hint">${_('Link được tạo tự động theo tháng hiện tại. Nếu tháng sau chưa có bản tin, trang sẽ báo không tìm thấy – hãy dùng trang tổng hợp.', 'Links follow the current month automatically. If next month’s bulletin is not out yet the page will show “not found” – use the index page.')}</p>
+   <div class="emp-links">${L(mk(0).url, '📅 Visa Bulletin ' + mk(0).label)}${L(mk(1).url, '📅 Visa Bulletin ' + mk(1).label)}${L(base + '.html', '📚 ' + _('Tất cả Visa Bulletin', 'All Visa Bulletins'))}${L('https://www.uscis.gov/green-card/green-card-processes-and-procedures/visa-availability-priority-dates', '🏛 ' + _('USCIS: dùng Bảng A hay B', 'USCIS: Chart A or B'))}${L('https://ceac.state.gov/CEACStatTracker/Status.aspx?App=IV', '🔎 CEAC ' + _('(tra Case number)', '(Case number lookup)'))}${L('https://travel.state.gov/content/travel/en/us-visas/immigrate/nvc-timeframes.html', '⏱ NVC timeframes')}${L('https://vn.usembassy.gov/visas/', '🇻🇳 ' + _('TLSQ Mỹ tại Việt Nam', 'U.S. Mission Vietnam'))}</div>
+   <p class="hint" style="margin-top:6px">${_('Cách đọc: hàng “Other Workers” (EB3), cột “All Chargeability Areas”. Bảng A = Final Action Dates, Bảng B = Dates for Filing.', 'How to read: row “Other Workers” (EB3), column “All Chargeability Areas”. Chart A = Final Action Dates, Chart B = Dates for Filing.')}</p></div>`;
+}
 function vbManualForm(vb) {
   const m = vbManual() || {};
   return `<div class="card"><div class="card-t">✍ ${_('Nhập tay từ Visa Bulletin chính thức', 'Enter from the official Visa Bulletin')}</div>
@@ -441,6 +452,7 @@ function viewVB() {
    <div class="kpi"><div class="l">${_('Ngày chốt cấp visa – FAD (OW)', 'Final Action Date (OW)')}</div><div class="v">${fmt(vb?.ow?.fad)}</div><div class="s">Bulletin ${vb?.bulletin || '—'}</div></div>
    <div class="kpi"><div class="l">${_('Ngày chốt nộp hồ sơ – DFF (OW)', 'Dates for Filing (OW)')}</div><div class="v">${fmt(vb?.ow?.dff)}</div><div class="s">${vb?.seed ? _('chờ cập nhật', 'pending update') : _('USCIS chọn bảng nào mỗi tháng – xem trang USCIS', 'USCIS announces monthly which chart to use')}</div></div>
    <div class="kpi"><div class="l">${_('Nguồn', 'Source')}</div><div class="v" style="font-size:15px"><a href="${esc(vb?.url)}" target="_blank" rel="noopener">travel.state.gov</a></div><div class="s">${_('Việt Nam thuộc “All Chargeability Areas”', 'Vietnam falls under “All Chargeability Areas”')}</div></div></div>
+  ${vbLinkCard()}
   <div class="card"><div class="card-t">🏛 ${_('USCIS: tháng này dùng Bảng A hay Bảng B?', 'USCIS: Chart A or Chart B this month?')}</div>${srcList(['uscis_charts'], 4)}</div>
   ${vb?.seed || vb?.manual ? vbManualForm(vb) : ''}
   ${glossCard('vb')}
