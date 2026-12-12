@@ -315,7 +315,7 @@ function caseCard(c, idx) {
   const cur = S[st.cur];
   const road = rm.slice(0, 6).map(r => `<tr class="${r.i === st.cur ? 'row-amber' : ''}"><td>${r.i + 1}</td><td>${esc(sName(r.s))}${r.note ? `<div class="hint">${esc(r.note)}</div>` : ''}</td><td class="num">${fmtM(r.lo)}</td><td class="num"><b>${fmt(r.md)}</b></td><td class="num">${fmtM(r.hi)}</td></tr>`).join('');
   return `<div class="card" data-i="${idx}">
-  <div class="card-t"><span>${esc(cTitle(c))}</span><span class="badge b-blue">${_('Bước', 'Step')} ${Math.min(st.cur + 1, S.length)}/${S.length}</span>
+  <div class="card-t"><span class="num-b" title="${_('Số thứ tự hồ sơ', 'Case number in list')}">${idx + 1}</span><span>${esc(cTitle(c))}</span><span class="badge b-blue">${_('Bước', 'Step')} ${Math.min(st.cur + 1, S.length)}/${S.length}</span>
    ${st.cur >= S.length ? `<span class="badge b-green">${_('Hoàn tất', 'Done')}</span>` : `<span class="badge b-violet">${PH[cur.phase]}</span>`}
    ${c.pd && !pdOf(c) ? `<span class="badge b-red">${_('Priority Date không hợp lệ – hãy cập nhật lại', 'Invalid Priority Date – please update it')}</span>` : ''}${pdOf(c) ? `<span class="badge b-blue" title="${_('Priority Date – ngày xác lập thứ tự xếp hàng (= ngày nộp PERM)', 'Priority Date – your place in line (= PERM filing date)')}">PD ${fmt(pdOf(c))}${pdSrc(c) === 'perm' ? _(' (từ bước 3)', ' (from step 3)') : ''}</span>` : ''}${pdSrc(c) === 'diff' ? `<span class="badge b-amber" title="${_('PD khác ngày nộp PERM ở bước 3 – kiểm tra lại', 'PD differs from the PERM date in step 3 – please double-check')}">⚠ ${_('PD ≠ ngày PERM', 'PD ≠ PERM date')} ${fmt(c.steps.perm_filed)}</span>` : ''}${c.caseNo ? `<span class="badge b-gray">${esc(c.caseNo)}</span>` : `<span class="badge b-gray">${_('Chưa có Case number', 'No Case number yet')}</span> <button class="btn btn-xs" data-act="addcase">+ ${_('Bổ sung Case number (có từ bước 7)', 'Add Case number (available from step 7)')}</button>`}
    ${c.attorney ? `<span class="hint" style="margin-left:auto">${esc(c.attorney)}</span>` : ''}</div>
@@ -354,6 +354,12 @@ function detectNotes() {
         seenN[key] = [...new Set([...seen, ...(v.news || []).map(n => n.link)])].slice(-60); LS.set('eb3.newsSeen', seenN);
         if (v.site) { const st = LS.get('eb3.siteState', {}), now = v.site.ok ? 'up' : 'down'; if (st[key] === 'up' && now === 'down') addNote(`down:${key}:${iso(today())}`, 'amber', `${nm}: website của hãng không truy cập được – kiểm tra xem hãng còn hoạt động không.`, `${nm}: the employer website is unreachable – check whether the company is still operating.`); st[key] = now; LS.set('eb3.siteState', st); }
       }
+    }
+    for (const [ci, c] of cases().entries()) {
+      const key = c.caseNo || c.label, tag = `#${ci + 1} ${cTitle(c)}`, iv = roadmap(c).find(x => x.s.id === 'interview');
+      for (const m of (c.family || [])) { const b = D(m.dob); if (m.rel !== 'child' || !b) continue; const t21 = addYears(b, 21), left = Math.round((t21 - today()) / DAY);
+        if (left > 0 && ((iv && iv.md > t21) || left <= 548)) addNote(`cspa:${key}:${m.name}:${iso(t21)}`, 'red', `👪 ${tag}: con ${m.name} đủ 21 tuổi ngày ${fmt(iso(t21))} (còn ~${Math.round(left / 30.4)} tháng)${iv && iv.md > t21 ? ' – SỚM HƠN dự báo phỏng vấn' : ''}. Hỏi luật sư về CSPA.`, `👪 ${tag}: child ${m.name} turns 21 on ${fmt(iso(t21))} (~${Math.round(left / 30.4)} months)${iv && iv.md > t21 ? ' – BEFORE the forecast interview' : ''}. Ask your attorney about CSPA.`); }
+      if (typeof DEADLINES !== 'undefined') for (const d of DEADLINES) { const dd = D(c[d[0]]); if (!dd) continue; const left = Math.round((dd - today()) / DAY); if (left <= 30) addNote(`dl:${key}:${d[0]}:${c[d[0]]}`, left < 0 ? 'red' : 'amber', `⏳ ${tag}: ${d[1]} – ${left < 0 ? 'đã quá hạn ' + (-left) + ' ngày' : 'còn ' + left + ' ngày'} (${fmt(c[d[0]])}).`, `⏳ ${tag}: ${d[2]} – ${left < 0 ? -left + ' days overdue' : left + ' days left'} (${fmt(c[d[0]])}).`); }
     }
     LS.set('eb3.curMap', cur);
   } catch (e) { /* thông báo không được làm hỏng trang */ }
@@ -656,7 +662,7 @@ function renderFresh() {
 }
 
 /* ---------- Khung ---------- */
-const VIEWS = { home: ['◧', ['Tổng quan', 'Overview'], viewHome], cases: ['☑', ['Hồ sơ của tôi', 'My cases'], viewCases], vb: ['📅', ['Visa Bulletin', 'Visa Bulletin'], viewVB], iv: ['🎙', ['Lịch phỏng vấn HCMC', 'HCMC interviews'], viewInterview], nvc: ['🗂', ['Lịch duyệt NVC', 'NVC review'], viewNVC], vn: ['📊', ['Báo cáo Việt Nam', 'Vietnam report'], viewVN], guide: ['ℹ', ['Hướng dẫn EB3', 'EB3 guide'], viewGuide] };
+const VIEWS = { home: ['◧', ['Tổng quan', 'Overview'], viewHome], cases: ['☑', ['Hồ sơ của tôi', 'My cases'], viewCases], vb: ['📅', ['Visa Bulletin', 'Visa Bulletin'], viewVB], iv: ['🎙', ['Lịch phỏng vấn HCMC', 'HCMC interviews'], viewInterview], nvc: ['🗂', ['Lịch duyệt NVC', 'NVC review'], viewNVC], vn: ['📊', ['Báo cáo Việt Nam', 'Vietnam report'], viewVN], prep: ['📋', ['Chuẩn bị & phí', 'Prepare & fees'], viewPrep], guide: ['ℹ', ['Hướng dẫn EB3', 'EB3 guide'], viewGuide] };
 const vName = k => VIEWS[k][1][LANG === 'vi' ? 0 : 1];
 function renderNav() {
   $('#nav').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button class="nav-item" data-k="${k}"><span>${v[0]}</span>${vName(k)}</button>`).join('');
