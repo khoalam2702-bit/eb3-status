@@ -1,6 +1,7 @@
 // Cập nhật dữ liệu hằng ngày từ nguồn chính thức (chạy bằng GitHub Actions).
 // Nguyên tắc: nguồn nào lỗi thì GIỮ dữ liệu cũ, không ghi đè bằng rỗng.
 import fs from 'node:fs';
+import { readBigXlsx } from '../lib/bigxlsx.mjs';
 import path from 'node:path';
 import { log, get, decode, text, parseVBDate, parseBulletin, fetchBulletin, MONTHS, MON, SOURCES, snap } from '../lib/sources.mjs';
 
@@ -68,7 +69,8 @@ async function updateEmployers() {
   for (const u of chosen) {
     log('tải', u);
     let rows;
-    try { const buf = await get(u, true); const wb = XLSX.read(buf, { type: 'buffer', dense: true }); rows = []; for (const sn of wb.SheetNames) { const rr = XLSX.utils.sheet_to_json(wb.Sheets[sn], { defval: '' }); if (rr.length > rows.length) rows = rr; } for (const sn of wb.SheetNames) { const ws = wb.Sheets[sn]; log('  sheet', sn, 'ref', ws?.['!ref'], 'dense rows', ws?.['!data']?.length, 'row0', JSON.stringify((ws?.['!data']?.[0] || []).slice(0, 6).map(c => c?.v))); } log('  file', fyOf(u), 'bytes', buf.length, 'sheets', wb.SheetNames.join(','), 'rows', rows.length); }
+    try { const buf = await get(u, true); const wb = XLSX.read(buf, { type: 'buffer', dense: true }); rows = []; for (const sn of wb.SheetNames) { const rr = XLSX.utils.sheet_to_json(wb.Sheets[sn], { defval: '' }); if (rr.length > rows.length) rows = rr; } for (const sn of wb.SheetNames) { const ws = wb.Sheets[sn]; log('  sheet', sn, 'ref', ws?.['!ref'], 'dense rows', ws?.['!data']?.length, 'row0', JSON.stringify((ws?.['!data']?.[0] || []).slice(0, 6).map(c => c?.v))); } if (!rows.length) { log('  SheetJS đọc 0 dòng → đọc theo luồng (unzip)'); rows = await readBigXlsx(buf, /STATUS|EMPLOYER|EMP_BUSINESS|CITIZEN|BIRTH|EDUCATION|EXPERIENCE|DECISION_DATE|WORK.*STATE|SOC_TITLE|JOB_TITLE/i); }
+    log('  file', fyOf(u), 'bytes', buf.length, 'sheets', wb.SheetNames.join(','), 'rows', rows.length); }
     catch (e) { log('bỏ qua file', u, e.message); continue; }
     if (!rows.length) { log('  file rỗng', u); continue; }
     const keys = Object.keys(rows[0]);

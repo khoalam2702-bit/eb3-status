@@ -176,10 +176,11 @@ async function empStats(name) {
   if (!EMPIDX?.list) return null;
   const k = nrm(name); if (!k) return null;
   const hit = EMPIDX.list.filter(e => nrm(e.n) === k);
-  const near = hit.length ? [] : EMPIDX.list.filter(e => nrm(e.n).includes(k) || (k.length > 8 && k.includes(nrm(e.n)))).slice(0, 3);
+  let near = hit.length ? [] : EMPIDX.list.filter(e => nrm(e.n).includes(k) || (nrm(e.n).length > 8 && k.includes(nrm(e.n)))).slice(0, 3), approx = false;
+  if (!hit.length && near.length === 1) { hit.push(near[0]); near = []; approx = true; }
   const sum = (list, f) => list.reduce((a, e) => a + Object.entries(e[f]).reduce((x, [, v]) => x + v, 0), 0);
   const byFy = f => [...new Set(EMPIDX.fys || [])].sort().map(y => [y, hit.reduce((a, e) => a + (e[f][y] || 0), 0)]);
-  return { fys: EMPIDX.fys, hit: hit.length, near: near.map(e => e.n), t: sum(hit, 't'), v: sum(hit, 'v'), tFy: byFy('t'), vFy: byFy('v'), gen: EMPIDX.generated };
+  return { approx, matched: hit.map(e => e.n).join('; '), fys: EMPIDX.fys, hit: hit.length, near: near.map(e => e.n), t: sum(hit, 't'), v: sum(hit, 'v'), tFy: byFy('t'), vFy: byFy('v'), gen: EMPIDX.generated };
 }
 function empBlock(c) {
   const host = c.employerUrl ? new URL(c.employerUrl).hostname : '';
@@ -199,7 +200,7 @@ async function hydrateStats() {
     const s = await empStats(nm);
     if (!s) { el.innerHTML = _('Chưa có chỉ mục PERM theo hãng (chạy workflow “Daily data update” với perm=1 để tạo).', 'PERM index not built yet (run the “Daily data update” workflow with perm=1).'); continue; }
     const row = a => a.map(([y, n]) => `FY${y}: <b>${n}</b>`).join(' · ');
-    el.innerHTML = s.hit ? `<div>📊 <b>${_('PERM được DOL chứng nhận (xấp xỉ EB3-OW)', 'DOL-certified PERM (≈EB3-OW)')}</b>: ${_('tổng', 'total')} <b>${nf(s.t)}</b> · ${_('người lao động Việt Nam', 'Vietnamese workers')} <b>${nf(s.v)}</b></div><div>${_('Theo năm tài khóa', 'By fiscal year')} — ${_('tất cả', 'all')}: ${row(s.tFy)}<br>${_('Việt Nam', 'Vietnam')}: ${row(s.vFy)}</div>
+    el.innerHTML = s.hit ? `${s.approx ? `<div class="note">${_('Khớp gần đúng với', 'Approximate match:')} <b>${esc(s.matched)}</b> — ${_('kiểm tra đúng hãng', 'please confirm it is the same employer')}</div>` : ''}<div>📊 <b>${_('PERM được DOL chứng nhận (xấp xỉ EB3-OW)', 'DOL-certified PERM (≈EB3-OW)')}</b>: ${_('tổng', 'total')} <b>${nf(s.t)}</b> · ${_('người lao động Việt Nam', 'Vietnamese workers')} <b>${nf(s.v)}</b></div><div>${_('Theo năm tài khóa', 'By fiscal year')} — ${_('tất cả', 'all')}: ${row(s.tFy)}<br>${_('Việt Nam', 'Vietnam')}: ${row(s.vFy)}</div>
       <div class="note" style="margin-top:4px">${_('Lưu ý: Bộ Ngoại giao Mỹ không công bố số <b>visa đã cấp</b> theo từng hãng. PERM được chứng nhận là số liệu công khai gần nhất (mới là bước đầu, chưa chắc đã cấp visa).', 'Note: the US State Department does not publish <b>visas issued</b> per employer. DOL-certified PERM is the closest public figure (it is an early step, not a visa issued).')}</div>`
       : `${_('Không thấy hãng này trong dữ liệu PERM 5 năm (lọc EB3 không đòi hỏi kỹ năng). ', 'Employer not found in the 5-year PERM data (EB3 unskilled-type filter). ')}${s.near.length ? _('Gần giống: ', 'Similar: ') + s.near.map(esc).join('; ') + '. ' : ''}${_('Thử nhập tên hãng đúng như trên thông báo PERM.', 'Try the name exactly as on the PERM notice.')}`;
   }
@@ -220,7 +221,7 @@ async function hydrateEmployers() {
     else if (risk.length) { cls = 'b-amber'; txt = _('Có tin tiêu cực (sa thải/kiện tụng/vi phạm…) – theo dõi', 'Negative news (layoffs/lawsuits/violations…) – monitor'); }
     else if (alive === 'up' || v.news) { cls = 'b-green'; txt = _('Chưa thấy dấu hiệu ngừng hoạt động (website hoạt động, không có tin xấu trong 12 tháng)', 'No sign of closure found (website up, no bad news in 12 months)'); }
     vd.innerHTML = `<span class="badge ${cls}">${txt}</span> <span class="hint">${_('Kiểm tra lúc', 'Checked')} ${dt(new Date(v.checked))}${v.firstBad ? ' · ' + _('thấy cảnh báo từ', 'warning first seen') + ' ' + dt(new Date(v.firstBad)) : ''}</span>`;
-    box.innerHTML = s ? (s.ok ? `<b>${esc(s.title || '')}</b>${s.description ? `<div>${esc(s.description)}</div>` : ''}${s.modified && !isNaN(new Date(s.modified)) ? `<div>${_('Website cập nhật: ', 'Site updated: ')}${esc(fmt(new Date(s.modified).toISOString().slice(0, 10)))}</div>` : ''}` : _('Không đọc được website (có thể bị chặn truy cập tự động hoặc đã ngừng). Mở trực tiếp bằng nút bên dưới.', 'Could not read the website (automated access may be blocked, or it is down). Open it with the button below.')) : '';
+    box.innerHTML = s ? (s.ok ? `<b>${esc(s.title || '')}</b>${s.description && s.description !== s.title ? `<div>${esc(s.description)}</div>` : ''}${s.modified && !isNaN(new Date(s.modified)) ? `<div>${_('Website cập nhật: ', 'Site updated: ')}${esc(fmt(new Date(s.modified).toISOString().slice(0, 10)))}</div>` : ''}` : _('Không đọc được website (có thể bị chặn truy cập tự động hoặc đã ngừng). Mở trực tiếp bằng nút bên dưới.', 'Could not read the website (automated access may be blocked, or it is down). Open it with the button below.')) : '';
     nw.innerHTML = (v.news || []).length ? `<div class="hint" style="margin-top:4px"><b>${_('Tin gần đây (12 tháng, Google News)', 'Recent news (12 months, Google News)')}</b></div><ul class="l">${v.news.slice(0, 5).map(n => `<li class="${n.bad ? 'nb' : n.risk ? 'nr' : ''}"><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a> <span class="hint">${esc(n.source || '')}${n.date && !isNaN(new Date(n.date)) ? ' · ' + esc(fmt(new Date(n.date).toISOString().slice(0, 10))) : ''}</span></li>`).join('')}</ul>` : (v.news ? `<div class="hint">${_('Không có tin báo chí nào về hãng trong 12 tháng (hãng nhỏ thường như vậy).', 'No press coverage in the last 12 months (common for small firms).')}</div>` : '');
   }
 }
@@ -530,6 +531,23 @@ function renderNav() {
   document.documentElement.lang = LANG;
   renderFresh();
 }
+/* ---------- Thu gọn / mở rộng các ô lớn ---------- */
+const CZ = { get: () => { try { return JSON.parse(localStorage.getItem('eb3.cz') || '{}'); } catch { return {}; } }, set: o => localStorage.setItem('eb3.cz', JSON.stringify(o)) };
+function decorateCards() {
+  const main = $('#main'); if (!main) return;
+  main.querySelectorAll('.card, .emp').forEach((el, idx) => {
+    const t = el.querySelector(':scope > .card-t'); if (!t || t.querySelector('.cz')) return;
+    const key = location.hash + '|' + ((t.childNodes[0] && t.childNodes[0].textContent) || '').replace(/\s+/g, ' ').trim().slice(0, 40) + '|' + idx;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'cz'; b.setAttribute('aria-label', _('Thu gọn / mở ra', 'Collapse / expand'));
+    const apply = c => { el.classList.toggle('collapsed', c); b.textContent = c ? '▸' : '▾'; b.title = c ? _('Mở ra', 'Expand') : _('Thu nhỏ', 'Collapse'); };
+    apply(!!CZ.get()[key]);
+    const toggle = () => { const c = !el.classList.contains('collapsed'); apply(c); const o = CZ.get(); if (c) o[key] = 1; else delete o[key]; CZ.set(o); };
+    b.onclick = e => { e.stopPropagation(); toggle(); };
+    t.classList.add('czt'); t.onclick = e => { if (!e.target.closest('a,button,input,select,textarea')) toggle(); };
+    t.appendChild(b);
+  });
+}
+new MutationObserver(decorateCards).observe(document.documentElement, { childList: true, subtree: true });
 function route() {
   const k = (location.hash.slice(1) in VIEWS) ? location.hash.slice(1) : 'home';
   renderNav();

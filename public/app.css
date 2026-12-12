@@ -97,3 +97,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .emp{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;background:var(--acc-bg,transparent)}
 .emp-info{margin:2px 0 8px;line-height:1.5}.emp-links{display:flex;gap:8px;flex-wrap:wrap}.emp-links a{text-decoration:none}
 .emp-verdict{margin:2px 0 6px}.emp-news ul{margin:2px 0 4px;padding-left:18px}.emp-news li.nb a{color:var(--red,#f87171);font-weight:600}.emp-news li.nr a{color:var(--amber,#fbbf24)}
+.cz{margin-left:auto;background:transparent;border:1px solid var(--line);color:var(--tx2);border-radius:6px;width:26px;height:26px;cursor:pointer;font-size:13px;line-height:1;flex:none}
+.cz:hover{background:var(--acc-bg);color:var(--tx1)}.czt{cursor:pointer}
+.card.collapsed>:not(.card-t),.emp.collapsed>:not(.card-t){display:none}
+.card.collapsed>.card-t,.emp.collapsed>.card-t{margin-bottom:0}
