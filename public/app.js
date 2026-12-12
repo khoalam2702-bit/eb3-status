@@ -168,6 +168,24 @@ function interviewBlock(c, st, idx) {
    <li>${_('Cộng thêm thời gian NVC xếp lịch, khám sức khỏe và Lãnh sự quán gửi thông báo', 'Plus time for NVC scheduling, the medical exam and the consulate’s notice')} (${nf(sched.p25)}–${nf(sched.p75)} ${_('ngày', 'days')}).</li></ul>
    <p class="note" style="margin:6px 0 0">${_('Đây là ước tính thống kê, không phải cam kết. Visa Bulletin có thể lùi (retrogression), đứng yên hoặc tiến nhanh; lịch thật do NVC/Lãnh sự quán thông báo.', 'This is a statistical estimate, not a promise. The Visa Bulletin can retrogress, stall or jump; the real date is set by NVC / the consulate.')}</p></div>`;
 }
+const normUrl = u => { u = (u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { const x = new URL(u); return /\./.test(x.hostname) ? x.href : ''; } catch { return ''; } };
+function empBlock(c) {
+  if (!c.employer && !c.employerUrl) return '';
+  const q = encodeURIComponent((c.employer || '') + ' company news'), q2 = encodeURIComponent((c.employer || '') + ' PERM layoffs OR bankruptcy OR closure');
+  const host = c.employerUrl ? new URL(c.employerUrl).hostname : '';
+  return `<div class="emp" data-url="${esc(c.employerUrl || '')}"><div class="card-t" style="margin-bottom:4px">🏭 ${_('Hãng bảo trợ', 'Sponsoring employer')}: <b>${esc(c.employer || host)}</b></div>
+   <div class="emp-info hint">${c.employerUrl ? _('Đang đọc website của hãng…', 'Reading the employer website…') : _('Chưa nhập website của hãng.', 'No employer website yet.')}</div>
+   <div class="emp-links">${c.employerUrl ? `<a class="btn btn-xs" href="${esc(c.employerUrl)}" target="_blank" rel="noopener">🌐 ${esc(host)}</a>` : ''}${c.employer ? `<a class="btn btn-xs" href="https://news.google.com/search?q=${q}" target="_blank" rel="noopener">📰 ${_('Tin mới về hãng', 'Latest news')}</a><a class="btn btn-xs" href="https://news.google.com/search?q=${q2}" target="_blank" rel="noopener">⚠ ${_('Cảnh báo (sa thải/phá sản/đóng cửa)', 'Warnings (layoffs/bankruptcy/closure)')}</a>` : ''}</div></div>`;
+}
+async function hydrateEmployers() {
+  for (const el of document.querySelectorAll('.emp[data-url]')) {
+    const url = el.dataset.url, box = el.querySelector('.emp-info'); if (!url) continue;
+    const key = 'eb3.emp.' + url; let v = null; try { v = JSON.parse(localStorage.getItem(key)); } catch { }
+    if (!v || Date.now() - new Date(v.checked) > 6 * 36e5) { try { const r = await fetch('/api/employer?url=' + encodeURIComponent(url)); const j = await r.json(); if (j.ok || !v) v = j; localStorage.setItem(key, JSON.stringify(v)); } catch { } }
+    if (!v) { box.textContent = _('Chưa lấy được thông tin (mất mạng?).', 'Could not load info (offline?).'); continue; }
+    box.innerHTML = v.ok ? `<b>${esc(v.title || '')}</b>${v.description ? `<div>${esc(v.description)}</div>` : ''}<div>${v.modified ? _('Website cập nhật: ', 'Site updated: ') + esc(fmt(new Date(v.modified).toISOString().slice(0, 10))) + ' · ' : ''}${_('Kiểm tra lúc', 'Checked')} ${dt(new Date(v.checked))}</div>` : `${_('Không đọc được website (có thể bị chặn truy cập tự động). Bấm nút bên dưới để mở trực tiếp.', 'Could not read the website (automated access may be blocked). Use the button below to open it directly.')}`;
+  }
+}
 function caseCard(c, idx) {
   const S = DATA.steps, st = stepState(c), rm = roadmap(c), next = rm[0], f = pdOf(c) ? forecastPD(pdOf(c)) : null;
   const cur = S[st.cur];
@@ -182,6 +200,7 @@ function caseCard(c, idx) {
     return `<div class="pbar-sum"><span class="g">✔ ${last ? `${_('Đã xong (thực tế)', 'Done (actual)')}: ${esc(sName(last))} — <b>${fmt(st.done[li])}</b>` : _('Chưa có ngày thực tế', 'No actual date yet')}</span>${next && cur ? `<span class="r">➜ ${_('Bước kế tiếp', 'Next step')}: ${esc(sName(cur))} — <b>${_('Dự báo', 'Forecast')} ${fmt(next.md)}</b> <small>(${fmtM(next.lo)} – ${fmtM(next.hi)})</small></span>` : ''}</div>`; })()}
   <p style="margin:8px 0 2px"><b>${_('Đang ở', 'Currently at')}:</b> ${cur ? esc(sName(cur)) : _('Đã hoàn tất mọi bước', 'All steps completed')}${next ? ` &nbsp;→ <b>${_('Dự kiến xong', 'Expected by')}: ${fmt(next.md)}</b> <span class="hint">(${fmtM(next.lo)} – ${fmtM(next.hi)})</span>` : ''}</p>
   <div class="lgd" style="font-size:12px;color:var(--tx3);margin:6px 0"><b style="color:var(--green)">● ${_('Ngày thực tế đã xảy ra', 'Actual date')}</b> &nbsp; <b style="color:var(--red)">● ${_('Ngày dự báo (trung vị)', 'Forecast date (median)')}</b></div>
+  ${empBlock(c)}
   ${stepper(c, st)}
   ${interviewBlock(c, st, idx)}
   ${rm.length ? `<details><summary class="hint" style="cursor:pointer">${_('Dự báo các bước tiếp theo', 'Forecast for upcoming steps')}</summary><div class="tbl-wrap" style="margin-top:6px"><table class="tbl"><thead><tr><th>#</th><th>${_('Bước', 'Step')}</th><th class="num">${_('Sớm', 'Early')}</th><th class="num">${_('Trung vị', 'Median')}</th><th class="num">${_('Muộn', 'Late')}</th></tr></thead><tbody>${road}</tbody></table></div></details>` : ''}
@@ -199,7 +218,9 @@ function viewCases() {
     <div><button class="btn btn-primary" style="width:100%">${_('Thêm & theo dõi', 'Add & track')}</button></div>
    </form>
    <details style="margin-top:10px"><summary class="hint" style="cursor:pointer;color:var(--acc);font-weight:700">${_('Thông tin thêm (không bắt buộc)', 'More details (optional)')}</summary>
-    <div class="form" style="margin-top:8px"><div><label class="lbl">${_('Luật sư / đơn vị hỗ trợ', 'Attorney / agency')}</label><input class="inp" name="attorney" form="addF" maxlength="60"></div></div></details>
+    <div class="form" style="margin-top:8px"><div><label class="lbl">${_('Luật sư / đơn vị hỗ trợ', 'Attorney / agency')}</label><input class="inp" name="attorney" form="addF" maxlength="60"></div>
+    <div><label class="lbl">${_('Hãng bảo trợ việc làm', 'Sponsoring employer')}</label><input class="inp" name="employer" form="addF" maxlength="80"></div>
+    <div><label class="lbl">${_('Website của hãng', 'Employer website')}</label><input class="inp" name="employerUrl" form="addF" maxlength="200" placeholder="https://..."></div></div></details>
    <div class="info"><b>${_('Khi nào có Case number?', 'When do you get the Case number?')}</b> ${_('Hồ sơ qua luật sư: chỉ cần Nhãn và Priority Date (ghi trên thông báo I-140) là theo dõi được. Case number (nếu luật sư gửi, có từ bước 7) chỉ để tự tra trạng thái trên CEAC.', 'Cases handled by an attorney: a label and the Priority Date (on the I-140 approval notice) are enough. The Case number (if your attorney shares it, available from step 7) is only for checking the status on CEAC yourself.')}</div>
    <p class="note" style="margin:8px 0 0">🔒 ${_('Dữ liệu chỉ lưu trong trình duyệt của bạn, không gửi lên máy chủ. CEAC có captcha nên website không tự đọc được trạng thái; bấm “Mở CEAC” rồi cập nhật bước tại đây. Muốn chuyển máy: Xuất / Nhập JSON.', 'Data stays in your browser and is never sent to a server. CEAC uses a captcha, so this site cannot read the status for you; click “Open CEAC”, then update the steps here. To move devices: Export / Import JSON.')}</p></div>
   <div id="list">${list.length ? list.map(caseCard).join('') : `<div class="card empty">${_('Chưa có hồ sơ nào. Thêm hồ sơ ở trên.', 'No cases yet. Add one above.')}</div>`}</div>
@@ -214,9 +235,10 @@ function viewCases() {
     const c = cases(); if (f.caseNo && c.some(x => x.caseNo === f.caseNo)) return toast(_('Case này đã có trong danh sách', 'This case is already in your list'));
     const steps = {}; DATA.steps.forEach((s, i) => { if (i <= +f.upto) steps[s.id] = true; });
     if (f.pd && steps.perm_filed) steps.perm_filed = f.pd;
-    c.push({ label: f.label, caseNo: f.caseNo, pd: f.pd || '', attorney: f.attorney || '', steps, added: iso(new Date()) });
+    c.push({ label: f.label, caseNo: f.caseNo, pd: f.pd || '', attorney: f.attorney || '', employer: f.employer || '', employerUrl: normUrl(f.employerUrl), steps, added: iso(new Date()) });
     saveCases(c); viewCases(); toast(_('Đã thêm hồ sơ', 'Case added'));
   };
+  hydrateEmployers();
   $('#list').onclick = e => {
     const b = e.target.closest('[data-act]'); if (!b) return; const i = +b.closest('[data-i]').dataset.i, c = cases()[i];
     if (b.dataset.act === 'del' && confirm(_('Xóa hồ sơ ', 'Delete case ') + cTitle(c) + '?')) { const a = cases(); a.splice(i, 1); saveCases(a); viewCases(); }
@@ -235,7 +257,7 @@ function editCase(i) {
   const c = cases()[i];
   const rows = DATA.steps.map((s, k) => { const v = c.steps?.[s.id]; return `<tr><td>${k + 1}</td><td>${esc(sName(s))}</td><td><input type="checkbox" data-k="${s.id}" ${v ? 'checked' : ''}></td><td><input class="inp" type="date" data-d="${s.id}" min="${MIN_D}" max="${maxD()}" value="${v && v !== true && D(v) ? v : ''}" style="padding:3px 6px"></td></tr>`; }).join('');
   openModal(`<div class="modal-h">${_('Cập nhật', 'Update')} ${esc(cTitle(c))}<button class="btn btn-xs" id="mx">✕</button></div><div class="modal-b">
-   <div class="form" style="margin-bottom:10px"><div><label class="lbl">${_('Nhãn hồ sơ', 'Case label')}</label><input class="inp" id="mlb" value="${esc(c.label || '')}"></div><div><label class="lbl">Priority Date <span style="text-transform:none;font-weight:400">${_('(để trống = lấy từ ngày nộp PERM, bước 3)', '(blank = PERM filing date, step 3)')}</span></label><input class="inp" type="date" id="mpd" min="${MIN_D}" max="${maxD()}" value="${pdOf(c)}"></div><div><label class="lbl">Case number</label><input class="inp" id="mcn" value="${esc(c.caseNo || '')}" style="text-transform:uppercase"></div><div><label class="lbl">${_('Luật sư / đơn vị', 'Attorney / agency')}</label><input class="inp" id="mat" value="${esc(c.attorney || '')}"></div></div>
+   <div class="form" style="margin-bottom:10px"><div><label class="lbl">${_('Nhãn hồ sơ', 'Case label')}</label><input class="inp" id="mlb" value="${esc(c.label || '')}"></div><div><label class="lbl">Priority Date <span style="text-transform:none;font-weight:400">${_('(để trống = lấy từ ngày nộp PERM, bước 3)', '(blank = PERM filing date, step 3)')}</span></label><input class="inp" type="date" id="mpd" min="${MIN_D}" max="${maxD()}" value="${pdOf(c)}"></div><div><label class="lbl">Case number</label><input class="inp" id="mcn" value="${esc(c.caseNo || '')}" style="text-transform:uppercase"></div><div><label class="lbl">${_('Luật sư / đơn vị', 'Attorney / agency')}</label><input class="inp" id="mat" value="${esc(c.attorney || '')}"></div><div><label class="lbl">${_('Hãng bảo trợ việc làm', 'Sponsoring employer')}</label><input class="inp" id="mem" value="${esc(c.employer || '')}" maxlength="80"></div><div><label class="lbl">${_('Website của hãng', 'Employer website')}</label><input class="inp" id="meu" value="${esc(c.employerUrl || '')}" placeholder="https://..." maxlength="200"></div></div>
    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>${_('Bước', 'Step')}</th><th>${_('Xong', 'Done')}</th><th>${_('Ngày', 'Date')}</th></tr></thead><tbody>${rows}</tbody></table></div>
    <p class="hint">${_('Tick “Xong” cho bước đã hoàn thành; nhập ngày (nếu biết) để dự báo chính xác hơn.', 'Tick “Done” for completed steps; add the date (if known) for a more accurate forecast.')}</p></div>
    <div class="modal-f"><button class="btn" id="mc">${_('Hủy', 'Cancel')}</button><button class="btn btn-primary" id="ms">${_('Lưu', 'Save')}</button></div>`);
@@ -247,7 +269,7 @@ function editCase(i) {
     if (bad !== undefined) return toast(_('Có ngày không hợp lệ (năm phải từ 2000 đến hôm nay)', 'A date is invalid (year must be 2000 up to today)'));
     const a = cases(), steps = {};
     DATA.steps.forEach(s => { const ck = $(`[data-k="${s.id}"]`).checked, d = $(`[data-d="${s.id}"]`).value; if (d || ck) steps[s.id] = d || true; });
-    Object.assign(a[i], { steps, pd: ($('#mpd').value === steps.perm_filed ? '' : $('#mpd').value), label: $('#mlb').value, caseNo: cn, attorney: $('#mat').value }); saveCases(a); closeModal(); viewCases();
+    Object.assign(a[i], { steps, pd: ($('#mpd').value === steps.perm_filed ? '' : $('#mpd').value), label: $('#mlb').value, caseNo: cn, attorney: $('#mat').value, employer: $('#mem').value.trim(), employerUrl: normUrl($('#meu').value) }); saveCases(a); closeModal(); viewCases();
   };
 }
 
