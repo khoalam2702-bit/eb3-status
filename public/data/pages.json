@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-17T15:09:08.011Z",
+ "generated": "2026-12-17T20:36:57.515Z",
  "sources": {
   "nvc_timeframes": {
    "label": "NVC – thời gian xử lý hiện tại",
@@ -41,7 +41,7 @@
    "label": "DOL OFLC – thời gian xử lý PERM/PWD",
    "url": "https://flag.dol.gov/processingtimes",
    "ok": true,
-   "fetched": "2026-12-17T15:09:09.376Z",
+   "fetched": "2026-12-17T20:36:58.182Z",
    "title": "Processing Times | Flag.dol.gov",
    "lines": [
     "PERM: Updated COB at end of first work week of each month for data ending at 12am EST at the first of each month",
@@ -51,7 +51,7 @@
     "iv These processing times indicate the average processing time for all prevailing wage applications received in a specific month. The processing time for each request may vary from the average depending on the material facts and individual circumstances of the case.",
     "[ii] Withdrawn and voided requests are excluded from the total, which may cause the numbers for previous months to fluctuate.",
     "PERM Processing Times (as of 12/12/2026)",
-    "Processing Queue Priority date",
+    "Processing Queue Reconsideration Request Date",
     "Reconsideration Request to CO June 2026",
     "Average Number of days to Process PERM Applications",
     "PERM Processing Times (as of 11/30/2026) Determinations Reporting Period Calendar Days",
@@ -70,7 +70,7 @@
    "label": "DOL FLAG – tra cứu tình trạng hồ sơ (PWD/PERM)",
    "url": "https://flag.dol.gov/case-status-search",
    "ok": true,
-   "fetched": "2026-12-17T15:09:09.866Z",
+   "fetched": "2026-12-17T20:36:58.204Z",
    "title": "Case Status Search | Flag.dol.gov",
    "lines": [
     "Case Status Search | Flag.dol.gov"
@@ -95,7 +95,7 @@
    "label": "USCIS – tháng này dùng Bảng A hay Bảng B (Visa Bulletin)",
    "url": "https://www.uscis.gov/green-card/green-card-processes-and-procedures/visa-availability-priority-dates",
    "ok": true,
-   "fetched": "2026-12-17T15:09:10.251Z",
+   "fetched": "2026-12-17T20:36:58.931Z",
    "title": "Visa Availability and Priority Dates | USCIS",
    "lines": [
     "Employment-Based Adjustment of Status FAQs",
@@ -140,7 +140,7 @@
    "label": "USCIS – I-140 (trang chính thức)",
    "url": "https://www.uscis.gov/i-140",
    "ok": true,
-   "fetched": "2026-12-17T15:09:10.465Z",
+   "fetched": "2026-12-17T20:36:59.004Z",
    "title": "Immigrant Petition for Alien Workers | USCIS",
    "lines": [
     "Check Case Processing Times",
