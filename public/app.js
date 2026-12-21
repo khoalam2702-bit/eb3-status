@@ -379,6 +379,7 @@ function viewCases() {
   const list = cases(), S = DATA.steps;
   detectNotes();
   $('#main').innerHTML = `
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><button class="btn btn-xs" id="exp">⬇ ${_('Xuất hồ sơ', 'Export cases')}</button><label class="btn btn-xs">⬆ ${_('Nhập hồ sơ', 'Import cases')}<input type="file" id="imp" accept=".json" hidden></label><span class="hint">${_('Sao lưu / chuyển sang máy khác (file .json)', 'Backup / move to another device (.json file)')}</span></div>
   <div id="notify"></div>
   <div class="card"><div class="card-t">${_('Thêm hồ sơ theo dõi', 'Add a case to track')}</div>
    <form id="addF" class="form">
@@ -394,10 +395,9 @@ function viewCases() {
    </form>
    
    <div class="info"><b>${_('Mỗi hồ sơ gồm: đương đơn + Case number + luật sư + hãng bảo trợ', 'Each case file = applicant + Case number + attorney + sponsoring employer')}</b> ${_('– nhập và lưu chung. Tên đương đơn và Case number là bắt buộc (Case number dạng 3 chữ + 10 số, vd HCM2024123456; có từ bước 7 – NVC cấp). Luật sư, hãng và website có thể bổ sung sau bằng nút “Sửa”.', '– entered and saved together. Applicant name and Case number are required (3 letters + 10 digits, e.g. HCM2024123456; issued by NVC at step 7). Attorney, employer and website can be added later via “Edit”.')}</div>
-   <p class="note" style="margin:8px 0 0">🔒 ${_('Dữ liệu chỉ lưu trong trình duyệt của bạn, không gửi lên máy chủ. CEAC có captcha nên website không tự đọc được trạng thái; bấm “Mở CEAC” rồi cập nhật bước tại đây. Muốn chuyển máy: Xuất / Nhập JSON.', 'Data stays in your browser and is never sent to a server. CEAC uses a captcha, so this site cannot read the status for you; click “Open CEAC”, then update the steps here. To move devices: Export / Import JSON.')}</p></div>
+   <p class="note" style="margin:8px 0 0">🔒 ${_('Dữ liệu chỉ lưu trong trình duyệt của bạn, không gửi lên máy chủ. CEAC có captcha nên website không tự đọc được trạng thái; bấm “Mở CEAC” rồi cập nhật bước tại đây. Muốn chuyển máy: Xuất hồ sơ / Nhập hồ sơ.', 'Data stays in your browser and is never sent to a server. CEAC uses a captcha, so this site cannot read the status for you; click “Open CEAC”, then update the steps here. To move devices: Export cases / Import cases.')}</p></div>
   <div id="list">${list.length ? list.map(caseCard).join('') : `<div class="card empty">${_('Chưa có hồ sơ nào. Thêm hồ sơ ở trên.', 'No cases yet. Add one above.')}</div>`}</div>
-  ${glossCard('cases')}
-  <div style="display:flex;gap:8px"><button class="btn btn-xs" id="exp">${_('Xuất JSON (sao lưu)', 'Export JSON (backup)')}</button><label class="btn btn-xs">${_('Nhập JSON', 'Import JSON')}<input type="file" id="imp" accept=".json" hidden></label></div>`;
+  ${glossCard('cases')}`;
   $('#addF').onsubmit = e => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
     f.caseNo = (f.caseNo || '').trim().toUpperCase().replace(/\s+/g, ''); f.label = (f.label || '').trim();
