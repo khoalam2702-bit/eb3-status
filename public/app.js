@@ -664,7 +664,7 @@ function renderFresh() {
 }
 
 /* ---------- Khung ---------- */
-const VIEWS = { home: ['◧', ['Tổng quan', 'Overview'], viewHome], cases: ['☑', ['Hồ sơ của tôi', 'My cases'], viewCases], vb: ['📅', ['Visa Bulletin', 'Visa Bulletin'], viewVB], iv: ['🎙', ['Lịch phỏng vấn HCMC', 'HCMC interviews'], viewInterview], nvc: ['🗂', ['Lịch duyệt NVC', 'NVC review'], viewNVC], vn: ['📊', ['Báo cáo Việt Nam', 'Vietnam report'], viewVN], prep: ['📋', ['Chuẩn bị & phí', 'Prepare & fees'], viewPrep], guide: ['ℹ', ['Hướng dẫn EB3', 'EB3 guide'], viewGuide] };
+const VIEWS = { home: ['◧', ['Tổng quan', 'Overview'], viewHome], cases: ['☑', ['Hồ sơ của tôi', 'My cases'], viewCases], vb: ['📅', ['Visa Bulletin', 'Visa Bulletin'], viewVB], iv: ['🎙', ['Lịch phỏng vấn HCMC', 'HCMC interviews'], viewInterview], nvc: ['🗂', ['Lịch duyệt NVC', 'NVC review'], viewNVC], vn: ['📊', ['Báo cáo Việt Nam', 'Vietnam report'], viewVN], prep: ['📋', ['Chuẩn bị & phí', 'Prepare & fees'], viewPrep], quiz: ['📝', ['Luyện phỏng vấn', 'Interview quiz'], viewQuiz], guide: ['ℹ', ['Hướng dẫn EB3', 'EB3 guide'], viewGuide] };
 const vName = k => VIEWS[k][1][LANG === 'vi' ? 0 : 1];
 function renderNav() {
   $('#nav').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button class="nav-item" data-k="${k}"><span>${v[0]}</span>${vName(k)}</button>`).join('');
