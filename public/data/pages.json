@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-22T03:13:42.164Z",
+ "generated": "2026-12-22T11:42:33.997Z",
  "sources": {
   "nvc_timeframes": {
    "label": "NVC – thời gian xử lý hiện tại",
@@ -41,7 +41,7 @@
    "label": "DOL OFLC – thời gian xử lý PERM/PWD",
    "url": "https://flag.dol.gov/processingtimes",
    "ok": true,
-   "fetched": "2026-12-22T03:13:43.008Z",
+   "fetched": "2026-12-22T11:42:34.393Z",
    "title": "Processing Times | Flag.dol.gov",
    "lines": [
     "PERM: Updated COB at end of first work week of each month for data ending at 12am EST at the first of each month",
@@ -70,7 +70,7 @@
    "label": "DOL FLAG – tra cứu tình trạng hồ sơ (PWD/PERM)",
    "url": "https://flag.dol.gov/case-status-search",
    "ok": true,
-   "fetched": "2026-12-22T03:13:43.027Z",
+   "fetched": "2026-12-22T11:42:34.472Z",
    "title": "Case Status Search | Flag.dol.gov",
    "lines": [
     "Case Status Search | Flag.dol.gov"
@@ -95,7 +95,7 @@
    "label": "USCIS – tháng này dùng Bảng A hay Bảng B (Visa Bulletin)",
    "url": "https://www.uscis.gov/green-card/green-card-processes-and-procedures/visa-availability-priority-dates",
    "ok": true,
-   "fetched": "2026-12-22T03:13:43.285Z",
+   "fetched": "2026-12-22T11:42:35.016Z",
    "title": "Visa Availability and Priority Dates | USCIS",
    "lines": [
     "Employment-Based Adjustment of Status FAQs",
@@ -140,7 +140,7 @@
    "label": "USCIS – I-140 (trang chính thức)",
    "url": "https://www.uscis.gov/i-140",
    "ok": true,
-   "fetched": "2026-12-22T03:13:43.330Z",
+   "fetched": "2026-12-22T11:42:35.045Z",
    "title": "Immigrant Petition for Alien Workers | USCIS",
    "lines": [
     "Check Case Processing Times",
