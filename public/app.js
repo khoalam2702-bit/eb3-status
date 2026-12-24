@@ -692,7 +692,7 @@ function renderFresh() {
 const VIEWS = { home: ['◧', ['Tổng quan', 'Overview'], viewHome], cases: ['☑', ['Hồ sơ của tôi', 'My cases'], viewCases], vb: ['📅', ['Visa Bulletin', 'Visa Bulletin'], viewVB], iv: ['🎙', ['Lịch phỏng vấn HCMC', 'HCMC interviews'], viewInterview], nvc: ['🗂', ['Lịch duyệt NVC', 'NVC review'], viewNVC], vn: ['📊', ['Báo cáo Việt Nam', 'Vietnam report'], viewVN], prep: ['📋', ['Chuẩn bị & phí', 'Prepare & fees'], viewPrep], quiz: ['📝', ['Luyện phỏng vấn', 'Interview quiz'], viewQuiz], guide: ['ℹ', ['Hướng dẫn EB3', 'EB3 guide'], viewGuide] };
 const vName = k => VIEWS[k][1][LANG === 'vi' ? 0 : 1];
 function renderNav() {
-  $('#nav').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button class="nav-item" data-k="${k}"><span>${v[0]}</span>${vName(k)}</button>`).join('');
+  $('#nav').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<a class="nav-item" data-k="${k}" href="#${k}" target="_blank" rel="noopener"><span>${v[0]}</span>${vName(k)}</a>`).join('');
   $('.side-foot').textContent = _('Dữ liệu cập nhật tự động hằng ngày từ nguồn chính thức. Chỉ mang tính tham khảo, không phải tư vấn pháp lý.', 'Data refreshes daily from official sources. For information only, not legal advice.');
   $('#vi').classList.toggle('on', LANG === 'vi'); $('#en').classList.toggle('on', LANG === 'en');
   document.documentElement.lang = LANG;
@@ -726,7 +726,6 @@ function closeModal() { $('#ov').classList.remove('on'); }
 function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 3500); }
 function setLang(l) { LANG = l; try { localStorage.setItem('eb3.lang', l); } catch { } route(); }
 (async function init() {
-  $('#nav').onclick = e => { const b = e.target.closest('.nav-item'); if (b) location.hash = b.dataset.k; };
   $('#menuBtn').onclick = () => $('#sidebar').classList.toggle('open');
   $('#themeBtn').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; localStorage.setItem('eb3.theme', t); };
   $('#vi').onclick = () => setLang('vi'); $('#en').onclick = () => setLang('en');
