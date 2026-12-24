@@ -56,8 +56,8 @@ function prepProgress(c) {
 const addYears = (d, n) => new Date(Date.UTC(d.getUTCFullYear() + n, d.getUTCMonth(), d.getUTCDate()));
 function ageText(dob) { const t = today(); let y = t.getUTCFullYear() - dob.getUTCFullYear(), m = t.getUTCMonth() - dob.getUTCMonth(); if (t.getUTCDate() < dob.getUTCDate()) m--; if (m < 0) { y--; m += 12; } return _(`${y} tuổi ${m} tháng`, `${y}y ${m}m`); }
 function famCard(c, m, idx) {
-  const dob = D(m.dob), rel = m.rel === 'spouse' ? _('Vợ/chồng', 'Spouse') : _('Con', 'Child');
-  let body = `<div class="hint">${dob ? _('Sinh', 'Born') + ' ' + fmt(m.dob) + ' · ' + ageText(dob) : _('Chưa nhập ngày sinh', 'No date of birth')}</div>`, tone = '';
+  const dob = DB(m.dob), rel = m.rel === 'spouse' ? _('Vợ/chồng', 'Spouse') : _('Con', 'Child');
+  let body = `<div class="hint">${dob ? _('Sinh', 'Born') + ' ' + fmt(dob) + ' · ' + ageText(dob) : _('Chưa nhập ngày sinh', 'No date of birth')}</div>`, tone = '';
   if (m.rel === 'child' && dob) {
     const t21 = addYears(dob, 21), left = Math.round((t21 - today()) / DAY), iv = roadmap(c).find(x => x.s.id === 'interview');
     const after = iv && iv.md > t21, months = Math.round(left / 30.4);
@@ -69,16 +69,33 @@ function famCard(c, m, idx) {
   return `<div class="mem" style="${tone ? 'border-color:' + tone : ''}"><h4>${prepNum(idx + 1)} ${esc(m.name || '—')} <span class="badge b-gray">${rel}</span>${tone ? ` <span class="badge b-amber">⚠ ${_('cần lưu ý', 'attention')}</span>` : ''}</h4>${body}<div style="margin-top:6px"><button class="btn btn-xs" data-fe="${idx}">${_('Sửa', 'Edit')}</button> <button class="btn btn-xs btn-danger" data-fd="${idx}">${_('Xóa', 'Delete')}</button></div></div>`;
 }
 function famModal(ci, mi) {
-  const a = cases(), c = a[ci], m = mi >= 0 ? c.family[mi] : { name: '', rel: 'child', dob: '' };
-  openModal(`<div class="modal-h">${_('Người đi kèm', 'Derivative family member')}<button class="btn btn-xs" id="mx">✕</button></div><div class="modal-b"><div class="form">
-    <div><label class="lbl">${_('Họ tên', 'Name')} *</label><input class="inp" id="fn" value="${esc(m.name)}"></div>
-    <div><label class="lbl">${_('Quan hệ', 'Relationship')}</label><select class="inp" id="fr"><option value="spouse" ${m.rel === 'spouse' ? 'selected' : ''}>${_('Vợ/chồng', 'Spouse')}</option><option value="child" ${m.rel === 'child' ? 'selected' : ''}>${_('Con (chưa kết hôn)', 'Child (unmarried)')}</option></select></div>
-    <div><label class="lbl">${_('Ngày sinh', 'Date of birth')} *</label><input class="inp" type="date" id="fb" min="1930-01-01" max="${maxD()}" value="${D(m.dob) ? m.dob : ''}"></div></div></div>
+  const a = cases(), c = a[ci], edit = mi >= 0, first = edit ? c.family[mi] : { name: '', rel: 'child', dob: '' };
+  const row = (m, k) => `<div class="fam-row" data-r="${k}" style="display:grid;grid-template-columns:2fr 1.4fr 1.4fr auto;gap:8px;align-items:end;margin-bottom:8px">
+    <div><label class="lbl">${_('Họ tên', 'Name')} *</label><input class="inp fn" value="${esc(m.name)}"></div>
+    <div><label class="lbl">${_('Quan hệ', 'Relationship')}</label><select class="inp fr"><option value="spouse" ${m.rel === 'spouse' ? 'selected' : ''}>${_('Vợ/chồng', 'Spouse')}</option><option value="child" ${m.rel === 'child' ? 'selected' : ''}>${_('Con (chưa kết hôn)', 'Child (unmarried)')}</option></select></div>
+    <div><label class="lbl">${_('Ngày sinh', 'Date of birth')} *</label><input class="inp fb" type="date" min="1930-01-01" max="${maxD()}" value="${DB(m.dob) ? m.dob : ''}"></div>
+    ${edit ? '<span></span>' : `<button class="btn btn-xs fdel" type="button" title="${_('Xóa dòng', 'Remove row')}">🗑</button>`}</div>`;
+  openModal(`<div class="modal-h">${_('Người đi kèm', 'Derivative family members')}<button class="btn btn-xs" id="mx">✕</button></div><div class="modal-b"><div id="frows">${row(first, 0)}</div>
+    ${edit ? '' : `<button class="btn btn-xs" type="button" id="fmore">＋ ${_('Thêm dòng', 'Add row')}</button> <span class="hint">${_('Nhập nhiều người một lần rồi bấm Lưu.', 'Enter several people, then press Save once.')}</span>`}</div>
     <div class="modal-f"><button class="btn" id="mc">${_('Hủy', 'Cancel')}</button><button class="btn btn-primary" id="ms">${_('Lưu', 'Save')}</button></div>`);
   $('#mx').onclick = $('#mc').onclick = closeModal;
+  let n = 1; const box = $('#frows');
+  if (!edit) {
+    $('#fmore').onclick = () => { box.insertAdjacentHTML('beforeend', row({ name: '', rel: 'child', dob: '' }, n++)); box.lastElementChild.querySelector('.fn').focus(); };
+    box.onclick = e => { if (e.target.closest('.fdel') && box.children.length > 1) e.target.closest('.fam-row').remove(); };
+  }
   $('#ms').onclick = () => {
-    const n = $('#fn').value.trim(), b = $('#fb').value; if (!n) return toast(_('Nhập họ tên', 'Enter a name')); if (!D(b) || D(b) > today()) return toast(_('Ngày sinh không hợp lệ', 'Invalid date of birth'));
-    const x = { name: n, rel: $('#fr').value, dob: b }; c.family = c.family || []; if (mi >= 0) c.family[mi] = x; else c.family.push(x); saveCases(a); closeModal(); viewPrep();
+    const out = [];
+    for (const r of box.querySelectorAll('.fam-row')) {
+      const nm = r.querySelector('.fn').value.trim(), b = r.querySelector('.fb').value, rel = r.querySelector('.fr').value;
+      if (!edit && !nm && !b) continue;   // bỏ qua dòng trống
+      if (!nm) return toast(_('Nhập họ tên', 'Enter a name'));
+      if (!DB(b) || DB(b) > today()) return toast(_('Ngày sinh không hợp lệ', 'Invalid date of birth') + ': ' + nm);
+      out.push({ name: nm, rel, dob: b });
+    }
+    if (!out.length) return toast(_('Chưa nhập người nào', 'No one entered'));
+    c.family = c.family || []; if (edit) c.family[mi] = out[0]; else c.family.push(...out);
+    saveCases(a); closeModal(); viewPrep();
   };
 }
 // ---- Hạn quan trọng (người dùng nhập ngày ghi trên giấy tờ chính thức)
@@ -192,7 +209,7 @@ function prepSummary(c, idx) {
   fl.forEach(f => { if (f.unit == null) { missing++; return; } const t = tot[f.cur] = tot[f.cur] || { all: 0, paid: 0 }, line = f.unit * feeQty(c, f); t.all += line; if (f.paid) t.paid += line; });
   const feeTxt = Object.keys(tot).length ? Object.entries(tot).map(([cu, t]) => `${_('đã đóng', 'paid')} <b>${money(t.paid, cu)}</b> / ${_('tổng', 'total')} <b>${money(t.all, cu)}</b>`).join(' · ') : _('chưa nhập đơn giá', 'no prices yet');
   const dls = DEADLINES.map(d => ({ d, dd: D(c[d[0]]) })).filter(x => x.dd).map(x => ({ ...x, left: Math.round((x.dd - today()) / DAY) })).sort((a, b) => a.left - b.left)[0];
-  const kids = (c.family || []).filter(m => m.rel === 'child' && D(m.dob)).map(m => ({ m, left: Math.round((addYears(D(m.dob), 21) - today()) / DAY) })).filter(x => x.left > 0).sort((a, b) => a.left - b.left)[0];
+  const kids = (c.family || []).filter(m => m.rel === 'child' && DB(m.dob)).map(m => ({ m, left: Math.round((addYears(DB(m.dob), 21) - today()) / DAY) })).filter(x => x.left > 0).sort((a, b) => a.left - b.left)[0];
   const B = (tab, t) => `<button class="btn btn-xs" data-prep="${tab}">${t} →</button>`;
   return `<div class="emp prepsum"><div class="card-t" style="margin-bottom:4px">📋 ${_('Chuẩn bị & chi phí', 'Preparation & costs')}</div>
    <div class="sumgrid">

@@ -7,6 +7,7 @@ const _ = (vi, en) => LANG === 'vi' ? vi : en;
 const D = s => { if (!s) return null; const m = /^(\d{4})-\d{2}(-\d{2})?/.exec(s); if (!m || +m[1] < 1990 || +m[1] > 2100) return null; const d = new Date(s + (s.length === 10 ? 'T00:00:00Z' : '')); return isNaN(d) ? null : d; };
 const nf = n => Number(n).toLocaleString(LANG === 'vi' ? 'vi-VN' : 'en-US');
 const dateOk = s => !s || (D(s) && D(s) <= new Date(Date.now() + 864e5));
+const DB = s => { if (!s) return null; const m = /^(\d{4})-\d{2}-\d{2}$/.exec(s); if (!m || +m[1] < 1900 || +m[1] > 2100) return null; const d = new Date(s + 'T00:00:00Z'); return isNaN(d) ? null : d; };
 const MIN_D = '2000-01-01', maxD = () => new Date().toISOString().slice(0, 10);
 const iso = d => d.toISOString().slice(0, 10);
 const addDays = (d, n) => new Date(d.getTime() + n * DAY);
@@ -358,7 +359,7 @@ function detectNotes() {
     }
     for (const [ci, c] of cases().entries()) {
       const key = c.caseNo || c.label, tag = `#${ci + 1} ${cTitle(c)}`, iv = roadmap(c).find(x => x.s.id === 'interview');
-      for (const m of (c.family || [])) { const b = D(m.dob); if (m.rel !== 'child' || !b) continue; const t21 = addYears(b, 21), left = Math.round((t21 - today()) / DAY);
+      for (const m of (c.family || [])) { const b = DB(m.dob); if (m.rel !== 'child' || !b) continue; const t21 = addYears(b, 21), left = Math.round((t21 - today()) / DAY);
         if (left > 0 && ((iv && iv.md > t21) || left <= 548)) addNote(`cspa:${key}:${m.name}:${iso(t21)}`, 'red', `👪 ${tag}: con ${m.name} đủ 21 tuổi ngày ${fmt(iso(t21))} (còn ~${Math.round(left / 30.4)} tháng)${iv && iv.md > t21 ? ' – SỚM HƠN dự báo phỏng vấn' : ''}. Hỏi luật sư về CSPA.`, `👪 ${tag}: child ${m.name} turns 21 on ${fmt(iso(t21))} (~${Math.round(left / 30.4)} months)${iv && iv.md > t21 ? ' – BEFORE the forecast interview' : ''}. Ask your attorney about CSPA.`); }
       if (typeof DEADLINES !== 'undefined') for (const d of DEADLINES) { const dd = D(c[d[0]]); if (!dd) continue; const left = Math.round((dd - today()) / DAY); if (left <= 30) addNote(`dl:${key}:${d[0]}:${c[d[0]]}`, left < 0 ? 'red' : 'amber', `⏳ ${tag}: ${d[1]} – ${left < 0 ? 'đã quá hạn ' + (-left) + ' ngày' : 'còn ' + left + ' ngày'} (${fmt(c[d[0]])}).`, `⏳ ${tag}: ${d[2]} – ${left < 0 ? -left + ' days overdue' : left + ' days left'} (${fmt(c[d[0]])}).`); }
     }
