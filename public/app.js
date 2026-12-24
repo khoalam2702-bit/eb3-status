@@ -604,15 +604,40 @@ function viewGuide() {
    <li>${_('<b>Thời hạn:</b> không phản hồi NVC khoảng 1 năm sau khi có visa khả dụng có thể bị chấm dứt hồ sơ.', '<b>Deadlines:</b> not responding to NVC for about a year after a visa becomes available can lead to termination.')}</li>
    <li>${_('<b>Thay đổi chính sách</b>, tạm dừng visa theo quốc gia, “administrative processing”.', '<b>Policy changes</b>, country-specific visa pauses, “administrative processing”.')}</li>
    <li>${_('Thông tin trên website là tham khảo – luôn đối chiếu nguồn chính thức và luật sư di trú.', 'Information here is for reference only – always verify with official sources and an immigration attorney.')}</li></ul></div></div>
-  <div class="card"><div class="card-t">${_('Liên kết chính thức', 'Official links')}</div><ul class="l">
-   <li><a target="_blank" rel="noopener" href="https://travel.state.gov/content/travel/en/legal/visa-law0/visa-bulletin.html">Visa Bulletin</a></li>
-   <li><a target="_blank" rel="noopener" href="${CEAC}">CEAC – ${_('kiểm tra trạng thái Immigrant Visa', 'Immigrant Visa status check')}</a></li>
-   <li><a target="_blank" rel="noopener" href="https://travel.state.gov/content/travel/en/us-visas/immigrate/nvc-timeframes.html">NVC timeframes</a></li>
-   <li><a target="_blank" rel="noopener" href="https://ustraveldocs.com/vn">ustraveldocs.com/vn</a></li>
-   <li><a target="_blank" rel="noopener" href="https://flag.dol.gov/case-status-search">DOL – Case Status Search (PWD/PERM)</a></li>
-   <li><a target="_blank" rel="noopener" href="https://egov.uscis.gov/processing-times/">USCIS processing times</a></li></ul></div>`;
+  ${officialSources()}`;
 }
 
+
+/* 17 nguồn chính thức (do người dùng cung cấp), nhóm theo giai đoạn. auto: 1 = web tự cập nhật, 0 = chỉ liên kết/nhập tay */
+function officialSources() {
+  const U = 'https://', T = U + 'travel.state.gov/content/travel/en/', GR = [
+    [['1. Chương trình & lao động (DOL)', '1. Program & labor certification (DOL)'], [
+      [U + 'www.uscis.gov/working-united-states/permanent-workers/employment-based-immigration-third-preference-eb-3', ['Chương trình EB-3 (USCIS)', 'EB-3 program (USCIS)'], 0],
+      [U + 'flag.dol.gov/processingtimes', ['Thời gian xử lý PWD/PERM (DOL)', 'PWD/PERM processing times (DOL)'], 1],
+      [U + 'www.dol.gov/agencies/eta/foreign-labor/performance', ['Kết quả PERM theo quý (DOL)', 'PERM quarterly results (DOL)'], 1],
+      [U + 'flag.dol.gov/case-status-search', ['Tra cứu tình trạng hồ sơ PWD/PERM', 'PWD/PERM case status search'], 0],
+      [U + 'www.plc.doleta.gov/eta_start.cfm?actiontype=home', ['ETA Foreign Labor Certification', 'ETA Foreign Labor Certification'], 0],
+      [U + 'www.dol.gov/sites/dolgov/files/ETA/oflc/pdfs/9089form.pdf', ['Mẫu ETA-9089 (PDF)', 'Form ETA-9089 (PDF)'], 0]]],
+    [['2. USCIS & NVC', '2. USCIS & NVC'], [
+      [U + 'www.uscis.gov/sites/default/files/document/forms/i-140.pdf', ['Mẫu I-140 (PDF)', 'Form I-140 (PDF)'], 0],
+      [U + 'egov.uscis.gov/processing-times/', ['Thời gian xử lý hồ sơ USCIS', 'USCIS case processing times'], 1],
+      [U + 'egov.uscis.gov/casestatus/landing.do', ['Tra cứu tình trạng hồ sơ USCIS', 'USCIS case status'], 0],
+      [U + 'www.uscis.gov/forms/our-fees', ['Lệ phí chính phủ (USCIS)', 'Government fees (USCIS)'], 0]]],
+    [['3. Visa Bulletin, DS-260 & lãnh sự quán', '3. Visa Bulletin, DS-260 & consulate'], [
+      [T + 'legal/visa-law0/visa-bulletin.html', ['Visa Bulletin hằng tháng', 'Monthly Visa Bulletin'], 1],
+      [T + 'legal/visa-law0/visa-statistics/immigrant-visa-statistics/monthly-immigrant-visa-issuances.html', ['Số visa cấp hằng tháng', 'Monthly immigrant visa issuances'], 0],
+      [U + 'ceac.state.gov/IV/Login.aspx', ['Khai DS-260 online (CEAC)', 'DS-260 online (CEAC)'], 0],
+      [U + 'vn.usembassy.gov/vi/visas-vi/', ['Lãnh sự quán Hoa Kỳ tại Việt Nam – visa', 'U.S. Mission Vietnam – visas'], 1],
+      [U + 'vn.usembassy.gov/visas/immigrant-visas/medical-examination-and-vaccination/', ['Khám sức khỏe & tiêm chủng tại Việt Nam', 'Medical exam & vaccination in Vietnam'], 0]]],
+    [['4. Sau khi nhập cảnh', '4. After arrival'], [
+      [U + 'www.uscis.gov/sites/default/files/document/forms/i-485.pdf', ['Mẫu I-485 (PDF)', 'Form I-485 (PDF)'], 0],
+      [U + 'www.uscis.gov/i-485', ['I-485 và hướng dẫn điền đơn', 'I-485 and filing instructions'], 0],
+      [U + 'www.uscis.gov/citizenship/learners/study-test/study-materials-civics-test/becoming-us-citizen-overview-naturalization-process', ['Quy trình nhập quốc tịch Hoa Kỳ', 'Becoming a U.S. citizen – overview'], 0]]]];
+  const a = (u, t, auto) => `<li><a target="_blank" rel="noopener" href="${u}">${esc(_(t[0], t[1]))}</a>${auto ? ` <span class="badge b-green" title="${esc(_('Website/bot có tự đọc nguồn này (có thể bị chặn tạm thời)', 'The site/bot tries to read this source automatically (may be blocked at times)'))}">${_('tự cập nhật', 'auto')}</span>` : ''}</li>`;
+  return `<div class="card"><div class="card-t">🔗 ${_('Nguồn chính thức (18 liên kết)', 'Official sources (18 links)')}</div>
+   <p class="hint">${_('Nhãn “tự cập nhật” = website/bot có cố gắng tự đọc nguồn này. Một số trang (travel.state.gov, egov.uscis.gov, vn.usembassy.gov) chặn truy cập tự động nên đôi khi phải nhập tay/mở link.', 'The “auto” label = the site/bot tries to read the source on its own. Some pages (travel.state.gov, egov.uscis.gov, vn.usembassy.gov) block automated access, so you may need to enter data by hand or open the link.')}</p>
+   <div class="grid g2">${GR.map(([t, l]) => `<div><b style="color:var(--tx1)">${esc(_(t[0], t[1]))}</b><ul class="l">${l.map(x => a(x[0], x[1], x[2])).join('')}</ul></div>`).join('')}</div></div>`;
+}
 
 /* ---------- Làm mới trực tiếp theo lịch từng nhóm ---------- */
 const LIVE = {};   // g -> { at: Date, ttl: giây, ok: bool }
